@@ -47,20 +47,15 @@
 ```text
 solar-system-3d/
 ├── index.html   # 单文件完整应用（HTML + CSS + JS + GLSL + 历算/星表引擎）
-├── README.md    # 项目说明、天文模型、Homepage 接入参数、部署与回滚文档
+├── README.md    # 项目说明与使用指南
+├── LICENSE      # MIT 开源协议
 └── .gitignore   # 常规忽略规则
 ```
 
-## 部署与回滚
+## 快速使用
 
-- **直接打开 / 静态托管**：无需构建，直接双击打开或放入任意静态 Web 目录（如 Homepage `/app/public/solar/index.html`、Nginx、GitHub Pages、Cloudflare Pages）。
-- **回滚**：
-  - Git 回滚：`git log --oneline` 查看提交后执行 `git revert <commit>`（推荐）并推送/重新上传。
-  - Google Drive：可在文件历史版本（Revisions）中恢复任意旧版 `index.html`。
-
-## 安全与隐私
-
-纯前端静态页面，不采集、不传输任何个人数据，不包含任何密钥、Token 或第三方跟踪脚本。
+- **本地打开**：直接用现代浏览器打开 `index.html`（需联网加载 Three.js CDN，内置 `jsDelivr` / `cdnjs` / `unpkg` 自动回退）。
+- **静态托管**：无需构建，可直接部署到 GitHub Pages、Cloudflare Pages、Nginx 或 Homepage（如 `/app/public/solar/index.html` 搭配 `?mode=bg` / `?mode=embed` 参数使用）。
 
 ## 开源协议（License）
 
