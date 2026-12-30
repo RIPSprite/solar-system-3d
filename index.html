@@ -207,6 +207,42 @@
       border-color: rgba(125, 211, 252, 0.52);
       z-index: 6;
     }
+    .dso-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.3px;
+      color: rgba(244, 198, 255, 0.84);
+      text-shadow: 0 0 8px rgba(190, 95, 240, 0.55);
+      white-space: nowrap;
+      border: 1px solid rgba(216, 155, 255, 0.25);
+      background: rgba(28, 12, 42, 0.42);
+      transition: opacity 0.2s, color 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .dso-label:hover, .dso-label.active {
+      color: #fff;
+      background: rgba(78, 30, 118, 0.78);
+      border-color: rgba(233, 190, 255, 0.72);
+      z-index: 7;
+    }
+    .body-label.major-moon {
+      opacity: 0.78;
+      font-size: 10px;
+      padding: 1px 5px;
+      background: rgba(12, 18, 32, 0.58);
+      border-color: rgba(186, 206, 245, 0.28);
+      color: #dce6fa;
+    }
+    .body-label.major-moon:hover, .body-label.major-moon.active {
+      opacity: 1;
+      border-color: #93c5fd;
+      background: rgba(30, 58, 110, 0.82);
+      color: #fff;
+    }
     .lbl-en {
       font-size: 9px;
       color: rgba(186, 208, 240, 0.72);
@@ -709,6 +745,7 @@
         <button class="btn active" id="btn-labels">标签</button>
         <button class="btn active" id="btn-belt" title="显示/隐藏主小行星带、木星特洛伊群与柯伊伯带">小天体带</button>
         <button class="btn active" id="btn-const" title="快捷键 C">星座连线</button>
+        <button class="btn active" id="btn-quality" title="切换渲染画质（电影 HDR 泛光 / 均衡 / 节能）">画质: 电影</button>
         <button class="btn" id="btn-grid">黄道网格</button>
         <button class="btn" id="btn-top">俯视</button>
         <button class="btn" id="btn-reset-cam">重置视角</button>
@@ -721,6 +758,7 @@
       <div class="filter-bar" id="filter-bar">
         <button class="filter-pill active" data-cat="all">全部</button>
         <button class="filter-pill" data-cat="planet">行星</button>
+        <button class="filter-pill" data-cat="moon">卫星</button>
         <button class="filter-pill" data-cat="dwarf">矮行星</button>
         <button class="filter-pill" data-cat="asteroid">小行星</button>
         <button class="filter-pill" data-cat="comet">彗星</button>
@@ -1091,7 +1129,8 @@
       const latDeg = Math.asin(Math.max(-1, Math.min(1, pt.zEcl / rAU))) * RAD2DEG;
       // Vis-viva equation for orbital speed in km/s
       const speedKmS = MU_SUN_AU_KM_S * Math.sqrt(Math.max(0, 2 / rAU - 1 / ev.a));
-      return { ...pt, rAU, aAU: ev.a, lonDeg, latDeg, speedKmS };
+      const eccPhase = ((E / TWO_PI) % 1 + 1) % 1;
+      return { ...pt, rAU, aAU: ev.a, lonDeg, latDeg, speedKmS, eccPhase };
     }
 
     // Simplified Meeus / Schlyter geocentric lunar ecliptic coordinates with major perturbations
@@ -1417,8 +1456,106 @@
       const lonDeg = normDeg(Math.atan2(pt.yEcl, pt.xEcl) * RAD2DEG);
       const latDeg = Math.asin(Math.max(-1, Math.min(1, pt.zEcl / rAU))) * RAD2DEG;
       const speedKmS = MU_SUN_AU_KM_S * Math.sqrt(Math.max(0, 2 / rAU - 1 / body.a));
-      return { ...pt, rAU, aAU: body.a, lonDeg, latDeg, speedKmS };
+      const eccPhase = ((E / TWO_PI) % 1 + 1) % 1;
+      return { ...pt, rAU, aAU: body.a, lonDeg, latDeg, speedKmS, eccPhase };
     }
+
+    // 7 Major Planetary Moons (orbiting Jupiter, Saturn, Pluto)
+    const MAJOR_MOON_DATA = [
+      {
+        id: 'io', name: '木卫一', en: 'Io', sciName: 'Jupiter I · Io', parent: 'jupiter', category: 'moon', isMajorMoon: true,
+        type: '伽利略卫星', color: '#e6cf6b', radius: 0.16, radiusKm: 1821.6, obliquity: 0.05,
+        orbitRadiusVis: 3.45, orbitalPeriodDays: 1.769138, rotPeriodDays: 1.769138, incDeg: 0.05, phase0Deg: 18.0,
+        extraFacts: [['表面温度', '火山熔岩达 1,600 ℃'], ['活跃火山', '超 400 座活火山']],
+        desc: '太阳系地质活动最剧烈的天体，受木星与欧罗巴/盖尼米得 4:2:1 拉普拉斯轨道共振强烈潮汐加热，表面铺满硫磺熔岩。',
+        trivia: [
+          '木卫一每天都在喷发几十公里高的硫磺火山羽流，重塑整个表面，几乎找不到任何古老撞击坑。',
+          '它与木星磁场相互作用，每秒在木星周围产生数百万安培的强电流环，激发木星耀眼的极光。'
+        ]
+      },
+      {
+        id: 'europa', name: '木卫二', en: 'Europa', sciName: 'Jupiter II · Europa', parent: 'jupiter', category: 'moon', isMajorMoon: true,
+        type: '伽利略卫星', color: '#dce0dc', radius: 0.145, radiusKm: 1560.8, obliquity: 0.1,
+        orbitRadiusVis: 4.35, orbitalPeriodDays: 3.551181, rotPeriodDays: 3.551181, incDeg: 0.47, phase0Deg: 112.0,
+        extraFacts: [['冰壳厚度', '约 15–25 km'], ['地下海洋', '水量约地球海洋 2 倍']],
+        desc: '被纵横交错红褐色冰裂纹包裹的光滑冰月，冰壳下方极可能蕴藏着一座巨大的全球性液态咸水海洋。',
+        trivia: [
+          '木卫二表面极其年轻光滑，撞击坑寥寥无几，是太阳系中寻找地外生命的首选目标之一。',
+          'NASA 欧罗巴快船（Europa Clipper）已于 2024 年启程，将于 2030 年抵达反复近距离掠飞探测。'
+        ]
+      },
+      {
+        id: 'ganymede', name: '木卫三', en: 'Ganymede', sciName: 'Jupiter III · Ganymede', parent: 'jupiter', category: 'moon', isMajorMoon: true,
+        type: '伽利略卫星', color: '#b5aca0', radius: 0.215, radiusKm: 2634.1, obliquity: 0.2,
+        orbitRadiusVis: 5.55, orbitalPeriodDays: 7.154553, rotPeriodDays: 7.154553, incDeg: 0.2, phase0Deg: 230.0,
+        extraFacts: [['体积排名', '太阳系最大卫星'], ['独特属性', '唯一自带内禀磁场']],
+        desc: '太阳系中体积最大的卫星，比水星还要大一圈，也是目前唯一已知拥有自身永久磁场的卫星。',
+        trivia: [
+          '得益于内禀磁场，木卫三两极同样存在微弱的极光带，受木星强磁场牵引微微摆动。',
+          '欧洲航天局 JUICE 探测器预计于 2034 年成为人类历史上首个专门环绕气态行星卫星飞行的航天器。'
+        ]
+      },
+      {
+        id: 'callisto', name: '木卫四', en: 'Callisto', sciName: 'Jupiter IV · Callisto', parent: 'jupiter', category: 'moon', isMajorMoon: true,
+        type: '伽利略卫星', color: '#8f8474', radius: 0.195, radiusKm: 2410.3, obliquity: 0.19,
+        orbitRadiusVis: 7.05, orbitalPeriodDays: 16.689018, rotPeriodDays: 16.689018, incDeg: 0.19, phase0Deg: 315.0,
+        extraFacts: [['著名地貌', '瓦尔哈拉多环撞击盆地'], ['辐射水平', '远离木星强辐射带']],
+        desc: '太阳系表面最古老、撞击坑最密集的天体之一，遍布闪亮冰屑撞击坑与直径近 4,000 km 的瓦尔哈拉多环盆地。',
+        trivia: [
+          '由于轨道远离木星主辐射带，木卫四被视为未来人类在木星系统建立深空基地的最安全选址。',
+          '其内部冰岩分化程度远低于其他伽利略卫星，保存着太阳系诞生初期约 45 亿年前的古老面貌。'
+        ]
+      },
+      {
+        id: 'titan', name: '土卫六', en: 'Titan', sciName: 'Saturn VI · Titan', parent: 'saturn', category: 'moon', isMajorMoon: true,
+        type: '土星卫星 · 浓雾大气', color: '#e0aa5a', radius: 0.22, radiusKm: 2574.7, obliquity: 0.3,
+        orbitRadiusVis: 6.85, orbitalPeriodDays: 15.945421, rotPeriodDays: 15.945421, incDeg: 0.35, phase0Deg: 64.0, hasTitanHaze: true,
+        extraFacts: [['表面大气', '氮气为主 · 1.45 atm'], ['液态海洋', '液态甲烷/乙烷湖泊']],
+        desc: '太阳系唯一拥有浓厚大气层的卫星，橙黄色氮-甲烷雾霾下隐藏着会下“甲烷雨”的河流、湖泊与海洋。',
+        trivia: [
+          '2005 年惠更斯号探测器成功穿透橙雾着陆土卫六表面，发回人类在太阳系外层拍摄的首批实景地表照。',
+          'NASA “蜻蜓号”（Dragonfly）核动力旋翼无人机预计 2028 年发射，在土卫六低重力浓大气中飞行探索。'
+        ]
+      },
+      {
+        id: 'enceladus', name: '土卫二', en: 'Enceladus', sciName: 'Saturn II · Enceladus', parent: 'saturn', category: 'moon', isMajorMoon: true,
+        type: '土星冰卫星 · 冰羽', color: '#eef4fa', radius: 0.115, radiusKm: 252.1, obliquity: 0.0,
+        orbitRadiusVis: 5.52, orbitalPeriodDays: 1.370218, rotPeriodDays: 1.370218, incDeg: 0.02, phase0Deg: 198.0, hasPlume: true,
+        extraFacts: [['反照率', '高达 0.81（最亮天体）'], ['南极奇观', '虎纹裂谷水冰间歇泉']],
+        desc: '全身裹着洁白新雪般冰壳的小型卫星，南极“虎纹”裂谷持续向太空喷射数百公里高的水冰羽流，孕育出暗淡的土星 E 环。',
+        trivia: [
+          '卡西尼号曾直接穿越它的南极冰羽采样，在其中探测到盐分、二氧化硅纳米微粒与复杂有机分子。',
+          '地下咸水海洋底部可能存在类似地球深海热液喷口的环境，极具生命宜居潜力。'
+        ]
+      },
+      {
+        id: 'charon', name: '冥卫一', en: 'Charon', sciName: 'Pluto I · Charon', parent: 'pluto', category: 'moon', isMajorMoon: true,
+        type: '冥王星伴星', color: '#b8a9a0', radius: 0.18, radiusKm: 606.0, obliquity: 0.0,
+        orbitRadiusVis: 1.65, orbitalPeriodDays: 6.38723, rotPeriodDays: 6.38723, incDeg: 0.08, phase0Deg: 40.0,
+        extraFacts: [['尺寸比', '直径约冥王星的一半'], ['北极奇观', '红褐色“魔多斑”']],
+        desc: '与冥王星构成经典的“双矮行星”互锁系统，共同质心位于冥王星表面之外的太空中，北极染有一片神秘暗红区。',
+        trivia: [
+          '冥王星与卡戎相互潮汐锁定，站在其中一颗 facing 的一面仰望天空，另一颗会永远纹丝不动悬在头顶。',
+          '北极红褐色的“魔多斑”被认为源于冥王星逃逸出的甲烷气体冻结后经紫外辐射聚合而成。'
+        ]
+      }
+    ];
+
+    // 6 Iconic Deep-Sky Objects (DSOs) at accurate J2000 RA(h), Dec(deg)
+    const DSO_DATA = [
+      { id: 'm31', name: '仙女座星系', en: 'M31', latin: 'Andromeda Galaxy', type: '棒旋星系', ra: 0.712, dec: 41.27, dist: '约 254 万光年', mag: '3.44 mag', color: '#e9d5ff', kind: 'galaxy', scale: 260,
+        trivia: ['人类肉眼能看到的最遥远天体（254 万光年），直径约 15–22 万光年，包含约 1 万亿颗恒星。', '正以约 110 km/s 朝银河系逼近，预计约 45 亿年后与银河系并合形成巨型椭圆星系。'] },
+      { id: 'm42', name: '猎户座大星云', en: 'M42', latin: 'Orion Nebula', type: '发射/反射星云', ra: 5.588, dec: -5.39, dist: '约 1,344 光年', mag: '4.0 mag', color: '#f9a8d4', kind: 'nebula', scale: 185,
+        trivia: ['距离地球最近的大型恒星诞生摇篮之一，核心四边形星团年轻炽热的 O 型星照亮了整片氢气体云。', '哈勃与韦布望远镜均在这里拍摄到大量正在孕育行星系统的原行星盘（Proplyds）。'] },
+      { id: 'm45', name: '昴星团', en: 'M45', latin: 'Pleiades (Seven Sisters)', type: '疏散星团', ra: 3.790, dec: 24.12, dist: '约 444 光年', mag: '1.6 mag', color: '#bae6fd', kind: 'cluster', scale: 165,
+        trivia: ['又称“七姐妹星团”，晴夜肉眼可见 6–7 颗湛蓝亮星，其实包含上千颗诞生仅约 1 亿年的年轻恒星。', '星团外围缭绕的幽蓝反射星云并非诞生它的母云，而是它恰好穿行过的一片星际尘埃云。'] },
+      { id: 'lmc', name: '大麦哲伦星云', en: 'LMC', latin: 'Large Magellanic Cloud', type: '不规则矮星系', ra: 5.393, dec: -69.76, dist: '约 16.3 万光年', mag: '0.9 mag', color: '#dbeafe', kind: 'dwarfgal', scale: 290,
+        trivia: ['银河系最大的卫星星系之一，南半球夜空宛如一团遗落的银河碎片，内含极其壮观的蜘蛛星云。', '1987 年近代最著名、距地球最近的肉眼可见超新星 SN 1987A 就爆发在大麦哲伦星云中。'] },
+      { id: 'smc', name: '小麦哲伦星云', en: 'SMC', latin: 'Small Magellanic Cloud', type: '不规则矮星系', ra: 0.878, dec: -72.83, dist: '约 20 万光年', mag: '2.7 mag', color: '#e0e7ff', kind: 'dwarfgal', scale: 205,
+        trivia: ['与大麦哲伦星云通过一条绵长的氢气流（麦哲伦桥）相连，是天文学家校准“造父变星周光关系”宇宙量天尺的圣地。', '恒星形成极为活跃，同时拥有大量低金属丰度的年轻大质量恒星。'] },
+      { id: 'm1', name: '蟹状星云', en: 'M1', latin: 'Crab Nebula', type: '超新星遗迹', ra: 5.575, dec: 22.01, dist: '约 6,500 光年', mag: '8.4 mag', color: '#99f6e4', kind: 'remnant', scale: 120,
+        trivia: ['正是中国北宋天文学家在公元 1054 年记载的“天关客星”超新星爆发遗迹，当年白天连续 23 天肉眼可见！', '中心藏着一颗每秒自转 30.2 次的脉冲星（中子星），不断泵出高能电子点亮整个蟹状星云。'] }
+    ];
 
     // J2000 Equatorial (RA hours, Dec deg) -> Ecliptic -> Three.js Y-up sky sphere
     function raDecToThreeSky(raHours, decDeg, R = 2800) {
@@ -1529,6 +1666,206 @@
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
 
+    // Self-contained WebGL2 HDR multi-pass Bloom + ACES Filmic composite (zero extra CDN addons)
+    const hasHDRBloom = !!(renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float'));
+
+    class BloomPipeline {
+      constructor(r) {
+        this.r = r;
+        this.quadGeo = new THREE.PlaneGeometry(2, 2);
+        this.orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        this.fsScene = new THREE.Scene();
+        this.fsMesh = new THREE.Mesh(this.quadGeo, null);
+        this.fsScene.add(this.fsMesh);
+
+        this.brightMat = new THREE.ShaderMaterial({
+          depthTest: false, depthWrite: false,
+          uniforms: {
+            tInput: { value: null },
+            uThreshold: { value: 0.92 },
+            uKnee: { value: 0.38 }
+          },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+          fragmentShader: `
+            uniform sampler2D tInput; uniform float uThreshold; uniform float uKnee;
+            varying vec2 vUv;
+            void main() {
+              vec3 c = max(texture2D(tInput, vUv).rgb, vec3(0.0));
+              float lum = max(c.r, max(c.g, c.b));
+              float rq = clamp(lum - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+              rq = (rq * rq) / max(4.0 * uKnee, 1e-4);
+              float contrib = max(rq, lum - uThreshold) / max(lum, 1e-4);
+              gl_FragColor = vec4(c * clamp(contrib, 0.0, 4.0), 1.0);
+            }
+          `
+        });
+
+        this.blurMat = new THREE.ShaderMaterial({
+          depthTest: false, depthWrite: false,
+          uniforms: {
+            tInput: { value: null },
+            uDir: { value: new THREE.Vector2(1, 0) },
+            uTexel: { value: new THREE.Vector2(1/512, 1/512) }
+          },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+          fragmentShader: `
+            uniform sampler2D tInput; uniform vec2 uDir; uniform vec2 uTexel;
+            varying vec2 vUv;
+            void main() {
+              vec2 st = uDir * uTexel;
+              vec3 sum = texture2D(tInput, vUv).rgb * 0.227027;
+              sum += texture2D(tInput, vUv + st * 1.384615).rgb * 0.316216;
+              sum += texture2D(tInput, vUv - st * 1.384615).rgb * 0.316216;
+              sum += texture2D(tInput, vUv + st * 3.230769).rgb * 0.070270;
+              sum += texture2D(tInput, vUv - st * 3.230769).rgb * 0.070270;
+              gl_FragColor = vec4(sum, 1.0);
+            }
+          `
+        });
+
+        this.compMat = new THREE.ShaderMaterial({
+          depthTest: false, depthWrite: false,
+          uniforms: {
+            tScene: { value: null },
+            tBloom1: { value: null },
+            tBloom2: { value: null },
+            uStrength: { value: 0.42 },
+            uExposure: { value: 1.06 },
+            uUseOct2: { value: 1.0 }
+          },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+          fragmentShader: `
+            uniform sampler2D tScene; uniform sampler2D tBloom1; uniform sampler2D tBloom2;
+            uniform float uStrength; uniform float uExposure; uniform float uUseOct2;
+            varying vec2 vUv;
+            vec3 aces(vec3 x) {
+              return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+            }
+            void main() {
+              vec3 hdr = max(texture2D(tScene, vUv).rgb, vec3(0.0));
+              vec3 b1 = texture2D(tBloom1, vUv).rgb;
+              vec3 b2 = texture2D(tBloom2, vUv).rgb;
+              vec3 bloom = uUseOct2 > 0.5 ? (b1 * 0.56 + b2 * 0.44) : b1;
+              vec3 mapped = aces((hdr + bloom * uStrength) * uExposure);
+              vec3 srgb = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
+              gl_FragColor = vec4(srgb, 1.0);
+            }
+          `
+        });
+
+        this.sceneRT = null;
+        this.brightRT = null;
+        this.blurA1 = null; this.blurB1 = null;
+        this.blurA2 = null; this.blurB2 = null;
+        this.curW = 0; this.curH = 0; this.curSamples = -1;
+        this.resize(window.innerWidth, window.innerHeight, 4);
+      }
+
+      _mkRT(w, h, samples = 0) {
+        const opts = {
+          type: THREE.HalfFloatType,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          depthBuffer: samples > 0 || w === this.curW,
+          stencilBuffer: false
+        };
+        if (samples > 0) opts.samples = samples;
+        return new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), opts);
+      }
+
+      disposeRTs() {
+        [this.sceneRT, this.brightRT, this.blurA1, this.blurB1, this.blurA2, this.blurB2].forEach(rt => {
+          if (rt) rt.dispose();
+        });
+      }
+
+      resize(cssW, cssH, samples = 4) {
+        const pr = Math.min(this.r.getPixelRatio(), 2);
+        const w = Math.max(2, Math.floor(cssW * pr));
+        const h = Math.max(2, Math.floor(cssH * pr));
+        if (w === this.curW && h === this.curH && samples === this.curSamples) return;
+        this.disposeRTs();
+        this.curW = w; this.curH = h; this.curSamples = samples;
+        this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
+          type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+          depthBuffer: true, stencilBuffer: false, samples: samples
+        });
+        const bw = Math.max(2, w >> 1), bh = Math.max(2, h >> 1);
+        const q1w = Math.max(2, w >> 2), q1h = Math.max(2, h >> 2);
+        const q2w = Math.max(2, w >> 3), q2h = Math.max(2, h >> 3);
+        const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false };
+        this.brightRT = new THREE.WebGLRenderTarget(bw, bh, rtOpts);
+        this.blurA1 = new THREE.WebGLRenderTarget(q1w, q1h, rtOpts);
+        this.blurB1 = new THREE.WebGLRenderTarget(q1w, q1h, rtOpts);
+        this.blurA2 = new THREE.WebGLRenderTarget(q2w, q2h, rtOpts);
+        this.blurB2 = new THREE.WebGLRenderTarget(q2w, q2h, rtOpts);
+      }
+
+      _pass(mat, target) {
+        this.fsMesh.material = mat;
+        this.r.setRenderTarget(target);
+        this.r.render(this.fsScene, this.orthoCam);
+      }
+
+      render(s, cam, preset) {
+        const wantSamples = preset === 'cinema' ? 4 : 0;
+        if (wantSamples !== this.curSamples) {
+          this.resize(window.innerWidth, window.innerHeight, wantSamples);
+        }
+        const prevTM = this.r.toneMapping;
+        const prevCS = this.r.outputColorSpace;
+        this.r.toneMapping = THREE.NoToneMapping;
+        this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
+        this.r.setRenderTarget(this.sceneRT);
+        this.r.clear();
+        this.r.render(s, cam);
+
+        // Bright extract
+        this.brightMat.uniforms.tInput.value = this.sceneRT.texture;
+        this._pass(this.brightMat, this.brightRT);
+
+        // Octave 1 blur (quarter res)
+        this.blurMat.uniforms.uTexel.value.set(1 / this.blurA1.width, 1 / this.blurA1.height);
+        this.blurMat.uniforms.tInput.value = this.brightRT.texture;
+        this.blurMat.uniforms.uDir.value.set(1.2, 0);
+        this._pass(this.blurMat, this.blurA1);
+        this.blurMat.uniforms.tInput.value = this.blurA1.texture;
+        this.blurMat.uniforms.uDir.value.set(0, 1.2);
+        this._pass(this.blurMat, this.blurB1);
+
+        // Octave 2 wide blur (eighth res, cinema only)
+        if (preset === 'cinema') {
+          this.blurMat.uniforms.uTexel.value.set(1 / this.blurA2.width, 1 / this.blurA2.height);
+          this.blurMat.uniforms.tInput.value = this.blurB1.texture;
+          this.blurMat.uniforms.uDir.value.set(1.6, 0);
+          this._pass(this.blurMat, this.blurA2);
+          this.blurMat.uniforms.tInput.value = this.blurA2.texture;
+          this.blurMat.uniforms.uDir.value.set(0, 1.6);
+          this._pass(this.blurMat, this.blurB2);
+        }
+
+        // Composite to screen (manual ACES + linear->sRGB inside shader)
+        this.compMat.uniforms.tScene.value = this.sceneRT.texture;
+        this.compMat.uniforms.tBloom1.value = this.blurB1.texture;
+        this.compMat.uniforms.tBloom2.value = this.blurB2.texture;
+        this.compMat.uniforms.uStrength.value = preset === 'cinema' ? 0.44 : 0.28;
+        this.compMat.uniforms.uUseOct2.value = preset === 'cinema' ? 1.0 : 0.0;
+        this._pass(this.compMat, null);
+
+        this.r.toneMapping = prevTM;
+        this.r.outputColorSpace = prevCS;
+      }
+    }
+
+    let bloomPipeline = null;
+    if (hasHDRBloom) {
+      try {
+        bloomPipeline = new BloomPipeline(renderer);
+      } catch {
+        bloomPipeline = null;
+      }
+    }
+
     /* =========================================================================
        4. Procedural Canvas2D Texture Generators (1024×512)
        ========================================================================= */
@@ -1624,31 +1961,46 @@
       return tex;
     }
 
+    const sharedSunPos = new THREE.Vector3(0, 0, 0);
+
+    // Physical Rayleigh + Mie forward atmospheric scattering halo
     function createAtmosphereHalo(radius, colorVec3, power = 3.2, intensity = 0.55) {
       return new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 40, 28),
+        new THREE.SphereGeometry(radius, 48, 32),
         new THREE.ShaderMaterial({
           transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
           uniforms: {
             uColor: { value: new THREE.Color(colorVec3[0], colorVec3[1], colorVec3[2]) },
             uPower: { value: power },
-            uIntensity: { value: intensity }
+            uIntensity: { value: intensity },
+            uSunPos: { value: sharedSunPos }
           },
           vertexShader: `
-            varying vec3 vN; varying vec3 vV;
+            varying vec3 vN; varying vec3 vV; varying vec3 vWN; varying vec3 vWP;
             void main() {
               vN = normalize(normalMatrix * normal);
-              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWP = wp.xyz;
+              vWN = normalize(mat3(modelMatrix) * normal);
+              vec4 mv = viewMatrix * wp;
               vV = normalize(-mv.xyz);
               gl_Position = projectionMatrix * mv;
             }
           `,
           fragmentShader: `
-            uniform vec3 uColor; uniform float uPower; uniform float uIntensity;
-            varying vec3 vN; varying vec3 vV;
+            uniform vec3 uColor; uniform float uPower; uniform float uIntensity; uniform vec3 uSunPos;
+            varying vec3 vN; varying vec3 vV; varying vec3 vWN; varying vec3 vWP;
             void main() {
-              float glow = pow(max(0.66 - dot(vN, -vV), 0.0), uPower);
-              gl_FragColor = vec4(uColor, glow * uIntensity);
+              vec3 N = normalize(vWN);
+              vec3 L = normalize(uSunPos - vWP);
+              vec3 Vw = normalize(cameraPosition - vWP);
+              float rim = pow(max(0.68 - dot(vN, -vV), 0.0), uPower);
+              float ndl = dot(N, L);
+              float daySide = smoothstep(-0.38, 0.42, ndl);
+              float mie = pow(max(dot(-Vw, L), 0.0), 5.0) * 0.65;
+              float sunset = smoothstep(-0.28, 0.05, ndl) * smoothstep(0.32, 0.05, ndl);
+              vec3 col = mix(uColor, vec3(1.0, 0.56, 0.24), sunset * 0.36);
+              gl_FragColor = vec4(col * (1.0 + mie), rim * uIntensity * (0.22 + 0.78 * daySide + mie * 0.45));
             }
           `
         })
@@ -2410,7 +2762,7 @@
             vec3 texCol = texture2D(uSunTex, uvShift).rgb;
             col = mix(texCol * (0.86 + 0.34 * heat), procCol, 0.24);
           }
-          col *= (0.72 + 0.58 * limb);
+          col *= (0.76 + 0.68 * limb) * 1.38;
           gl_FragColor = vec4(col, 1.0);
         }
       `
@@ -2449,6 +2801,85 @@
       })
     );
     sunGroup.add(sunChromo);
+
+    // 3D Animated Solar Magnetic Prominence Loops (SDO-style plasma arches)
+    const promUniforms = { uTime: { value: 0 } };
+    const promMat = new THREE.ShaderMaterial({
+      uniforms: promUniforms,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          float archFade = sin(vUv.x * 3.14159265);
+          float core = exp(-pow((vUv.y - 0.5) * 3.6, 2.0));
+          float flow = 0.55 + 0.45 * sin(vUv.x * 16.0 - uTime * 2.1 + sin(vUv.x * 6.0 + uTime * 1.3));
+          float alpha = pow(archFade, 0.72) * core * flow * 0.78;
+          vec3 col = mix(vec3(1.85, 0.36, 0.04), vec3(2.35, 1.35, 0.42), flow * archFade);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const promDefs = [
+      { lat: 0.32, lon: 0.4, h: 1.24, span: 0.52, r: 0.13 },
+      { lat: -0.26, lon: 1.7, h: 1.30, span: 0.60, r: 0.15 },
+      { lat: 0.48, lon: 2.9, h: 1.19, span: 0.44, r: 0.10 },
+      { lat: -0.14, lon: 4.1, h: 1.28, span: 0.55, r: 0.13 },
+      { lat: 0.18, lon: 5.3, h: 1.22, span: 0.48, r: 0.11 }
+    ];
+    const promGroup = new THREE.Group();
+    promDefs.forEach(pd => {
+      const R = SUN_INFO.radius;
+      const toPt = (dl, dr) => {
+        const la = pd.lat + dr * 0.35;
+        const lo = pd.lon + dl;
+        const rr = R * (0.98 + (pd.h - 1.0) * Math.sin((dl / pd.span + 0.5) * Math.PI));
+        return new THREE.Vector3(
+          rr * Math.cos(la) * Math.cos(lo),
+          rr * Math.sin(la),
+          rr * Math.cos(la) * Math.sin(lo)
+        );
+      };
+      const pts = [
+        toPt(-pd.span * 0.5, -0.2),
+        toPt(-pd.span * 0.28, 0.18),
+        toPt(0, 0.3),
+        toPt(pd.span * 0.28, 0.12),
+        toPt(pd.span * 0.5, -0.18)
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, pd.r, 8, false), promMat);
+      promGroup.add(tube);
+    });
+    sunGroup.add(promGroup);
+
+    // Subtle Zodiacal Light inner dust disk (warm ecliptic plane scatter, fades near edge-on to prevent slicing planets/moons)
+    const zodiacalMat = new THREE.ShaderMaterial({
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+          float elevFade = smoothstep(3.5, 22.0, abs(cameraPosition.y));
+          if (elevFade < 0.01) discard;
+          float glow = exp(-r * r * 5.2) * (1.0 - smoothstep(0.65, 1.0, r));
+          float ringHint = 0.85 + 0.15 * sin(r * 22.0);
+          vec3 col = mix(vec3(1.0, 0.84, 0.62), vec3(0.42, 0.58, 0.88), smoothstep(0.18, 0.85, r));
+          gl_FragColor = vec4(col, glow * ringHint * 0.085 * elevFade);
+        }
+      `
+    });
+    const zodiacalDisk = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), zodiacalMat);
+    zodiacalDisk.rotation.x = -Math.PI / 2;
+    scene.add(zodiacalDisk);
 
     const corona1 = new THREE.Sprite(new THREE.SpriteMaterial({
       map: createGlowSpriteTexture('rgba(255,245,200,0.95)', 'rgba(255,175,60,0.45)'),
@@ -2574,6 +3005,83 @@
         transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false
       })));
     }
+
+    // Procedural Deep-Sky Object Sprites (M31, M42, M45, LMC, SMC, M1) at true J2000 coords
+    const dsoMeta = [];
+    function makeDSOTexture(kind, hex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.save();
+      ctx.translate(128, 128);
+      if (kind === 'galaxy') {
+        ctx.rotate(-0.55);
+        ctx.scale(1.0, 0.38);
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 118);
+        g.addColorStop(0.0, 'rgba(255,244,225,0.95)');
+        g.addColorStop(0.22, 'rgba(220,200,255,0.52)');
+        g.addColorStop(0.60, 'rgba(130,150,235,0.18)');
+        g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-128, -128, 256, 256);
+      } else if (kind === 'nebula') {
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 108);
+        g.addColorStop(0.0, 'rgba(255,220,245,0.85)');
+        g.addColorStop(0.32, 'rgba(244,114,182,0.45)');
+        g.addColorStop(0.68, 'rgba(99,102,241,0.16)');
+        g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-128, -128, 256, 256);
+      } else if (kind === 'cluster') {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 96);
+        g.addColorStop(0.0, 'rgba(200,236,255,0.52)');
+        g.addColorStop(0.55, 'rgba(96,178,255,0.16)');
+        g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-128, -128, 256, 256);
+        [[-22,-16,5],[18,-20,4.5],[4,4,6],[-12,24,4],[32,12,4],[12,-6,3.5],[-30,6,3.5]].forEach(([x,y,r]) => {
+          const sg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.8);
+          sg.addColorStop(0, 'rgba(240,250,255,1.0)');
+          sg.addColorStop(0.4, 'rgba(140,210,255,0.55)');
+          sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(x - r*3, y - r*3, r*6, r*6);
+        });
+      } else if (kind === 'remnant') {
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 88);
+        g.addColorStop(0.0, 'rgba(204,251,241,0.78)');
+        g.addColorStop(0.38, 'rgba(45,212,191,0.34)');
+        g.addColorStop(0.75, 'rgba(249,115,22,0.12)');
+        g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-128, -128, 256, 256);
+      } else {
+        // Dwarf galaxy cloud (LMC/SMC)
+        ctx.rotate(0.4);
+        ctx.scale(1.0, 0.72);
+        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 114);
+        g.addColorStop(0.0, 'rgba(232,242,255,0.68)');
+        g.addColorStop(0.42, 'rgba(165,198,250,0.28)');
+        g.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-128, -128, 256, 256);
+      }
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    DSO_DATA.forEach((d, idx) => {
+      const p3 = raDecToThreeSky(d.ra, d.dec, 3150);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeDSOTexture(d.kind, d.color),
+        blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.62
+      }));
+      sp.position.set(p3.x, p3.y, p3.z);
+      sp.scale.set(d.scale, d.scale, 1);
+      constellationGroup.add(sp);
+      dsoMeta.push({ ...d, idx, pos: new THREE.Vector3(p3.x, p3.y, p3.z) });
+    });
     scene.add(constellationGroup);
 
     // Main Asteroid Belt (2.2 - 3.2 AU, 1800 deformed rocky instances with spectral colors)
@@ -2710,7 +3218,34 @@
       uSpecTex: { value: null },
       uCloudTex: { value: null },
       uUseHD: { value: 0.0 },
-      uSunPos: { value: new THREE.Vector3(0, 0, 0) }
+      uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+      uMoonPos: { value: new THREE.Vector3(9999, 0, 0) },
+      uMoonRadius: { value: 0.24 }
+    };
+
+    const jupiterUniforms = {
+      uMap: { value: null },
+      uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+      uMoonPos: { value: [new THREE.Vector3(9999,0,0), new THREE.Vector3(9999,0,0), new THREE.Vector3(9999,0,0), new THREE.Vector3(9999,0,0)] },
+      uMoonRad: { value: [0.16, 0.145, 0.215, 0.195] }
+    };
+
+    const saturnGlobeUniforms = {
+      uMap: { value: null },
+      uRingTex: { value: null },
+      uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+      uPlanetPos: { value: new THREE.Vector3() },
+      uRingNormal: { value: new THREE.Vector3(0, 1, 0) },
+      uRingIn: { value: 1.98 * 1.28 },
+      uRingOut: { value: 1.98 * 2.48 }
+    };
+
+    const moonUniforms = {
+      uMap: { value: null },
+      uNormalMap: { value: null },
+      uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+      uEarthPos: { value: new THREE.Vector3(9999, 0, 0) },
+      uEarthRadius: { value: 0.85 }
     };
 
     const earthCloudUniforms = {
@@ -2777,6 +3312,8 @@
             uniform sampler2D uCloudTex;
             uniform float uUseHD;
             uniform vec3 uSunPos;
+            uniform vec3 uMoonPos;
+            uniform float uMoonRadius;
             varying vec2 vUv;
             varying vec3 vWorldNormal;
             varying vec3 vWorldPos;
@@ -2784,6 +3321,17 @@
               vec3 N = normalize(vWorldNormal);
               vec3 L = normalize(uSunPos - vWorldPos);
               vec3 V = normalize(cameraPosition - vWorldPos);
+
+              // Analytic Solar Eclipse shadow cast by Moon onto sunlit Earth
+              vec3 relM = uMoonPos - vWorldPos;
+              float projM = dot(relM, L);
+              float solarEclipse = 1.0;
+              if (projM > 0.0) {
+                float dSq = dot(relM, relM) - projM * projM;
+                float rIn = uMoonRadius * 0.72;
+                float rOut = uMoonRadius * 1.32;
+                solarEclipse = smoothstep(rIn * rIn, rOut * rOut, dSq) * 0.88 + 0.12;
+              }
 
               float isOcean = 0.0;
               float isLand = 1.0;
@@ -2828,7 +3376,7 @@
               float twilight = smoothstep(-0.18, 0.02, ndl) * smoothstep(0.24, 0.02, ndl);
               vec3 sunsetTint = vec3(1.0, 0.48, 0.16) * twilight * 0.28;
 
-              vec3 lit = dayCol * (0.04 + 1.18 * max(ndlBump, 0.0)) + vec3(0.76, 0.9, 1.0) * spec + sunsetTint;
+              vec3 lit = (dayCol * (0.04 + 1.18 * max(ndlBump, 0.0)) + vec3(0.76, 0.9, 1.0) * spec) * solarEclipse + sunsetTint * solarEclipse;
               vec3 col = mix(dayCol * 0.032 + nightLightsSample * (1.0 - dayFactor) + sunsetTint * 0.4, lit, dayFactor);
 
               // Fresnel blue atmosphere rim
@@ -2910,7 +3458,7 @@
                 float ndl = dot(normalize(vWN), normalize(uSunPos - vWP));
                 float nightMask = smoothstep(0.18, -0.25, ndl);
                 vec3 col = mix(vec3(0.14, 0.96, 0.58), vec3(0.45, 0.35, 1.0), smoothstep(69.0, 74.5, lat));
-                gl_FragColor = vec4(col, band * curtain * (0.14 + 0.42 * nightMask));
+                gl_FragColor = vec4(col * 1.48, band * curtain * (0.14 + 0.46 * nightMask));
               }
             `
           })
@@ -2942,14 +3490,99 @@
             [154,132,108],[218,198,168],[184,130,94],[234,218,190],[192,146,104],
             [224,204,174],[170,122,90],[214,192,158],[162,138,112],[140,124,104]
           ], 0.052, 2.7, true);
-          mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.015, roughness: 0.68, metalness: 0.02 });
-          root.add(createAtmosphereHalo(p.radius * 1.055, [0.92, 0.78, 0.60], 3.8, 0.22));
+          jupiterUniforms.uMap.value = tex;
+          mat = new THREE.ShaderMaterial({
+            uniforms: jupiterUniforms,
+            vertexShader: `
+              varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+              void main() {
+                vUv = uv;
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWP = wp.xyz;
+                vWN = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform sampler2D uMap;
+              uniform vec3 uSunPos;
+              uniform vec3 uMoonPos[4];
+              uniform float uMoonRad[4];
+              varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+              void main() {
+                vec3 N = normalize(vWN);
+                vec3 L = normalize(uSunPos - vWP);
+                vec3 base = texture2D(uMap, vUv).rgb;
+                float ndl = max(dot(N, L), 0.0);
+                // Analytic Galilean moon transit shadows across Jupiter's cloud decks
+                float sh = 1.0;
+                for (int i = 0; i < 4; i++) {
+                  vec3 rm = uMoonPos[i] - vWP;
+                  float proj = dot(rm, L);
+                  if (proj > 0.0) {
+                    float d2 = dot(rm, rm) - proj * proj;
+                    float r = uMoonRad[i];
+                    sh *= mix(0.16, 1.0, smoothstep((r*0.72)*(r*0.72), (r*1.28)*(r*1.28), d2));
+                  }
+                }
+                vec3 col = base * (0.045 + 1.18 * ndl * sh);
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          root.add(createAtmosphereHalo(p.radius * 1.055, [0.92, 0.78, 0.60], 3.8, 0.24));
         } else if (p.id === 'saturn') {
           const tex = createGasBandTexture([
             [158,150,128],[216,196,150],[236,220,178],[206,184,136],[228,210,164],[196,176,132],[152,144,122]
           ], 0.028, 6.2);
-          mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.01, roughness: 0.74, metalness: 0.02 });
-          root.add(createAtmosphereHalo(p.radius * 1.055, [0.94, 0.86, 0.66], 3.9, 0.20));
+          saturnGlobeUniforms.uMap.value = tex;
+          mat = new THREE.ShaderMaterial({
+            uniforms: saturnGlobeUniforms,
+            vertexShader: `
+              varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+              void main() {
+                vUv = uv;
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWP = wp.xyz;
+                vWN = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform sampler2D uMap;
+              uniform sampler2D uRingTex;
+              uniform vec3 uSunPos;
+              uniform vec3 uPlanetPos;
+              uniform vec3 uRingNormal;
+              uniform float uRingIn;
+              uniform float uRingOut;
+              varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+              void main() {
+                vec3 N = normalize(vWN);
+                vec3 L = normalize(uSunPos - vWP);
+                vec3 base = texture2D(uMap, vUv).rgb;
+                float ndl = max(dot(N, L), 0.0);
+                // Analytic ring shadow cast cleanly onto Saturn's oblate cloud globe
+                float ringShadow = 1.0;
+                float denom = dot(L, uRingNormal);
+                if (abs(denom) > 0.001) {
+                  float t = -dot(vWP - uPlanetPos, uRingNormal) / denom;
+                  if (t > 0.0) {
+                    vec3 hit = (vWP - uPlanetPos) + L * t;
+                    float r = length(hit);
+                    if (r >= uRingIn && r <= uRingOut) {
+                      float ru = (r - uRingIn) / (uRingOut - uRingIn);
+                      float a = texture2D(uRingTex, vec2(ru, 0.5)).a;
+                      ringShadow = 1.0 - a * 0.86;
+                    }
+                  }
+                }
+                vec3 col = base * (0.045 + 1.18 * ndl * ringShadow);
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          root.add(createAtmosphereHalo(p.radius * 1.055, [0.94, 0.86, 0.66], 3.9, 0.22));
         } else if (p.id === 'uranus') {
           const tex = createGasBandTexture([[146,218,230],[176,232,240],[136,212,226],[166,226,236]], 0.022, 8.8);
           mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66, metalness: 0.03 });
@@ -2981,6 +3614,7 @@
             uv.setXY(i, (rr - rIn) / (rOut - rIn), 0.5);
           }
           saturnRingUniforms.uRingTex.value = createSaturnRingTexture();
+          saturnGlobeUniforms.uRingTex.value = saturnRingUniforms.uRingTex.value;
           saturnRingUniforms.uPlanetRadius.value = p.radius;
           const rMat = new THREE.ShaderMaterial({
             uniforms: saturnRingUniforms,
@@ -3050,13 +3684,66 @@
       return { root, tiltGroup, mesh };
     }
 
-    // Moon visual with normal-mapped craters & ejecta rays
+    // Moon visual with Lommel-Seeliger regolith shading + analytic Lunar Eclipse (Blood Moon!)
     const moonPair = createRockPair([190, 192, 198], 0.68, 125, 5.7, { ejectaRays: true, normalStrength: 4.2 });
+    moonUniforms.uMap.value = moonPair.colorTex;
+    moonUniforms.uNormalMap.value = moonPair.normalTex;
     const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(MOON_INFO.radius, 36, 28),
-      new THREE.MeshStandardMaterial({
-        map: moonPair.colorTex, normalMap: moonPair.normalTex, normalScale: new THREE.Vector2(0.95, 0.95),
-        roughness: 0.95, metalness: 0.02
+      new THREE.SphereGeometry(MOON_INFO.radius, 48, 36),
+      new THREE.ShaderMaterial({
+        uniforms: moonUniforms,
+        vertexShader: `
+          varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWP = wp.xyz;
+            vWN = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          uniform sampler2D uNormalMap;
+          uniform vec3 uSunPos;
+          uniform vec3 uEarthPos;
+          uniform float uEarthRadius;
+          varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+          void main() {
+            vec3 N = normalize(vWN);
+            vec3 L = normalize(uSunPos - vWP);
+            vec3 V = normalize(cameraPosition - vWP);
+
+            // Tangent-space LOLA normal perturbation
+            vec3 nm = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
+            vec3 upRef = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            vec3 T = normalize(cross(upRef, N));
+            vec3 B = normalize(cross(N, T));
+            vec3 Nb = normalize(N + (T * nm.x + B * nm.y) * 0.72);
+
+            float ndl = max(dot(Nb, L), 0.0);
+            float ndv = max(dot(Nb, V), 0.0);
+            // Blend Lommel-Seeliger (authentic flat full-moon limb!) + Lambert
+            float ls = (ndl / (ndl + ndv + 0.28)) * 1.48;
+            float regolith = mix(ndl, ls, 0.65);
+
+            // Analytic Lunar Eclipse (Earth umbra + penumbra -> copper-red blood moon!)
+            vec3 relE = uEarthPos - vWP;
+            float projE = dot(relE, L);
+            float eclLight = 1.0;
+            float blood = 0.0;
+            if (projE > 0.0) {
+              float d = sqrt(max(0.0, dot(relE, relE) - projE * projE));
+              eclLight = smoothstep(uEarthRadius * 0.88, uEarthRadius * 1.24, d);
+              blood = (1.0 - smoothstep(uEarthRadius * 0.75, uEarthRadius * 1.12, d)) * smoothstep(-0.05, 0.2, dot(N, L));
+            }
+
+            vec3 albedo = texture2D(uMap, vUv).rgb;
+            vec3 lit = albedo * (0.025 + 1.12 * regolith * eclLight);
+            vec3 bloodCol = albedo * vec3(1.35, 0.28, 0.10) * 0.48 * blood;
+            gl_FragColor = vec4(lit + bloodCol, 1.0);
+          }
+        `
       })
     );
     scene.add(moonMesh);
@@ -3074,21 +3761,96 @@
 
     // Register Sun & Moon
     bodyRegistry.set('sun', { meta: SUN_INFO, root: sunGroup, mesh: sunMesh });
-    bodyRegistry.set('moon', { meta: MOON_INFO, root: moonMesh, mesh: moonMesh });
+    bodyRegistry.set('moon', { meta: { ...MOON_INFO, category: 'moon' }, root: moonMesh, mesh: moonMesh });
+
+    // Create 7 Major Moons (Galilean moons + Titan + Enceladus + Charon)
+    const majorMoonEntries = [];
+    const majorMoonOrbits = [];
+    const enceladusPlumeTex = createGlowSpriteTexture('rgba(220,245,255,0.85)', 'rgba(130,200,255,0.28)');
+    MAJOR_MOON_DATA.forEach(mm => {
+      const root = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(mm.color), roughness: 0.88, metalness: 0.03
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(mm.radius, 36, 28), mat);
+      root.add(mesh);
+
+      if (mm.hasTitanHaze) {
+        root.add(createAtmosphereHalo(mm.radius * 1.14, [0.96, 0.64, 0.24], 3.0, 0.62));
+      }
+      if (mm.hasPlume) {
+        const plume = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: enceladusPlumeTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.62
+        }));
+        plume.position.set(0, -mm.radius * 1.35, 0);
+        plume.scale.set(mm.radius * 2.2, mm.radius * 2.8, 1);
+        root.add(plume);
+      }
+      scene.add(root);
+
+      const mPts = [];
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * TWO_PI;
+        mPts.push(new THREE.Vector3(Math.cos(a) * mm.orbitRadiusVis, 0, Math.sin(a) * mm.orbitRadiusVis));
+      }
+      const mOrbit = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(mPts),
+        new THREE.LineBasicMaterial({ color: mm.color, transparent: true, opacity: 0.22 })
+      );
+      mOrbit.rotation.x = mm.incDeg * DEG2RAD;
+      scene.add(mOrbit);
+      majorMoonOrbits.push({ meta: mm, line: mOrbit });
+
+      const rec = { meta: mm, root, mesh, orbitLine: mOrbit, state: null };
+      majorMoonEntries.push(rec);
+      bodyRegistry.set(mm.id, rec);
+    });
+
+    // Helper: Comet-fade gradient orbit ShaderMaterial (bright wake trailing planet!)
+    function createOrbitFadeMat(colorHex, baseOpacity) {
+      return new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(colorHex) },
+          uBaseOpacity: { value: baseOpacity },
+          uHeadPhase: { value: 0.0 },
+          uHighlight: { value: 0.0 }
+        },
+        vertexShader: `
+          attribute float aPhase;
+          varying float vPhase;
+          void main() {
+            vPhase = aPhase;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uBaseOpacity;
+          uniform float uHeadPhase;
+          uniform float uHighlight;
+          varying float vPhase;
+          void main() {
+            float trail = fract(uHeadPhase - vPhase);
+            float wake = mix(1.0, 0.14, pow(trail, 0.62));
+            float op = mix(uBaseOpacity * wake, 0.92 * mix(1.0, 0.35, pow(trail, 0.72)), uHighlight);
+            vec3 col = mix(uColor, vec3(1.0), smoothstep(0.06, 0.0, trail) * 0.45);
+            gl_FragColor = vec4(col, op);
+          }
+        `
+      });
+    }
 
     // Create all planets + Pluto
     const orbitLines = [];
     PLANET_DATA.forEach(p => {
       const visual = createPlanetVisual(p);
-      const orbitMat = new THREE.LineBasicMaterial({
-        color: p.orbitColor,
-        transparent: true,
-        opacity: p.dwarf ? 0.28 : 0.44
-      });
+      const baseOp = p.dwarf ? 0.36 : 0.62;
+      const orbitMat = createOrbitFadeMat(p.orbitColor, baseOp);
       const orbitLine = new THREE.LineLoop(new THREE.BufferGeometry(), orbitMat);
       orbitLinesGroup.add(orbitLine);
-      orbitLines.push({ planet: p, line: orbitLine });
-      bodyRegistry.set(p.id, { meta: p, ...visual, orbitLine, state: null });
+      orbitLines.push({ planet: p, line: orbitLine, baseOpacity: baseOp });
+      bodyRegistry.set(p.id, { meta: p, ...visual, orbitLine, baseOpacity: baseOp, state: null });
     });
 
     // Create 20 Real Minor Bodies (3 Outer Dwarf Planets + 15 Asteroids + 2 Comets with Dynamic Tails)
@@ -3164,10 +3926,10 @@
 
       scene.add(root);
 
-      const baseOpacity = a.isComet ? 0.34 : (a.category === 'dwarf' ? 0.28 : 0.16);
+      const baseOpacity = a.isComet ? 0.56 : (a.category === 'dwarf' ? 0.38 : 0.24);
       const orbitLine = new THREE.LineLoop(
         new THREE.BufferGeometry(),
-        new THREE.LineBasicMaterial({ color: a.orbitColor, transparent: true, opacity: baseOpacity })
+        createOrbitFadeMat(a.orbitColor, baseOpacity)
       );
       asteroidOrbitsGroup.add(orbitLine);
       asteroidOrbitLines.push({ body: a, line: orbitLine, baseOpacity });
@@ -3180,8 +3942,10 @@
         const ev = evalElements(planet.elements, T);
         const omega = (ev.wBar * DEG2RAD) - ev.O;
         const pts = new Float32Array(SEG * 3);
+        const phases = new Float32Array(SEG);
         for (let i = 0; i < SEG; i++) {
-          const E = (i / SEG) * TWO_PI;
+          const frac = i / SEG;
+          const E = frac * TWO_PI;
           const pt = keplerPointToThree(ev.a, ev.e, ev.I, ev.O, omega, E);
           const rAU = Math.hypot(pt.x, pt.y, pt.z);
           const rVis = mapDistanceAU(rAU, scaleMode);
@@ -3189,18 +3953,22 @@
           pts[i * 3] = pt.x * s;
           pts[i * 3 + 1] = pt.y * s;
           pts[i * 3 + 2] = pt.z * s;
+          phases[i] = frac;
         }
         line.geometry.dispose();
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
         line.geometry = geo;
       });
 
       const ASEG = 160;
       asteroidOrbitLines.forEach(({ body, line }) => {
         const pts = new Float32Array(ASEG * 3);
+        const phases = new Float32Array(ASEG);
         for (let i = 0; i < ASEG; i++) {
-          const E = (i / ASEG) * TWO_PI;
+          const frac = i / ASEG;
+          const E = frac * TWO_PI;
           const pt = keplerPointToThree(body.a, body.e, body.I * DEG2RAD, body.O * DEG2RAD, body.w * DEG2RAD, E);
           const rAU = Math.hypot(pt.x, pt.y, pt.z);
           const rVis = mapDistanceAU(rAU, scaleMode);
@@ -3208,12 +3976,17 @@
           pts[i * 3] = pt.x * s;
           pts[i * 3 + 1] = pt.y * s;
           pts[i * 3 + 2] = pt.z * s;
+          phases[i] = frac;
         }
         line.geometry.dispose();
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
         line.geometry = geo;
       });
+
+      const zScale = scaleMode === 'true' ? 2.6 : 1.0;
+      zodiacalDisk.scale.set(zScale, zScale, 1);
 
       rebuildEclipticGrid(scaleMode);
     }
@@ -3348,8 +4121,10 @@
       showBelt: true,
       showConstellations: true,
       showGrid: false,
+      quality: appMode === 'full' ? (hasHDRBloom ? 'cinema' : 'eco') : (hasHDRBloom ? 'balanced' : 'eco'),
       selectedId: 'sun',
       selectedConstellation: null,
+      selectedDSO: null,
       hudHidden: appMode === 'bg',
       lastOrbitT: null
     };
@@ -3361,9 +4136,11 @@
     const navItems = new Map();
 
     const orderedIds = ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+    const majorMoonIds = MAJOR_MOON_DATA.map(m => m.id);
     const outerDwarfIds = MINOR_BODY_DATA.filter(a => a.category === 'dwarf').map(a => a.id);
     const namedAsteroidIds = MINOR_BODY_DATA.filter(a => a.category === 'asteroid').map(a => a.id);
     const cometIds = MINOR_BODY_DATA.filter(a => a.category === 'comet').map(a => a.id);
+    const dsoLabelEls = [];
     let activeCategory = 'all';
 
     function bodyCategory(id) {
@@ -3380,7 +4157,8 @@
 
       const lbl = document.createElement('div');
       const cls = ['body-label'];
-      if (m.isComet) cls.push('comet');
+      if (m.isMajorMoon) cls.push('major-moon');
+      else if (m.isComet) cls.push('comet');
       else if (m.isAsteroid) cls.push('asteroid');
       else if (m.category === 'dwarf') cls.push('minor-dwarf');
       else if (m.dwarf) cls.push('dwarf');
@@ -3391,9 +4169,9 @@
       labelEls.set(id, lbl);
 
       const btn = document.createElement('button');
-      btn.className = 'body-item' + (id === 'moon' ? ' is-moon' : '');
+      btn.className = 'body-item' + ((id === 'moon' || m.isMajorMoon) ? ' is-moon' : '');
       btn.dataset.cat = bodyCategory(id);
-      const tag = m.glb ? '3D' : (m.isComet ? '彗' : (m.isAsteroid ? '小' : (m.dwarf ? '矮' : (m.key ?? ''))));
+      const tag = m.glb ? '3D' : (m.isMajorMoon ? '卫' : (m.isComet ? '彗' : (m.isAsteroid ? '小' : (m.dwarf ? '矮' : (m.key ?? '')))));
       btn.innerHTML = `<span class="swatch" style="background:${m.color};"></span><span>${m.name}</span><span class="sub-tag">${tag}</span>`;
       btn.addEventListener('click', () => selectBody(id));
       appendContainer.appendChild(btn);
@@ -3413,6 +4191,8 @@
     }
 
     orderedIds.forEach(id => registerBodyUI(id, listContainer));
+    addRailGroupHeader('主要卫星 (木/土/冥)', 'moon');
+    majorMoonIds.forEach(id => registerBodyUI(id, listContainer));
     addRailGroupHeader('外围矮行星', 'dwarf');
     outerDwarfIds.forEach(id => registerBodyUI(id, listContainer));
     addRailGroupHeader('著名小行星 (3D实测)', 'asteroid');
@@ -3446,6 +4226,17 @@
       el.addEventListener('click', () => selectConstellation(cm.idx));
       labelsLayer.appendChild(el);
       constLabelEls.push({ meta: cm, el });
+    });
+
+    // Clickable Deep-Sky Object (DSO) labels
+    dsoMeta.forEach(dm => {
+      const el = document.createElement('div');
+      el.className = 'dso-label';
+      el.innerHTML = `✦ ${dm.en} ${dm.name}`;
+      el.title = `点击查看 ${dm.name} (${dm.latin}) 科普`;
+      el.addEventListener('click', () => selectDSO(dm.idx));
+      labelsLayer.appendChild(el);
+      dsoLabelEls.push({ meta: dm, el });
     });
 
     // Vernal equinox ♈ 0° floating label (visible when grid is on)
@@ -3486,17 +4277,25 @@
       if (!entry) return;
       state.selectedId = id;
       state.selectedConstellation = null;
+      state.selectedDSO = null;
       navItems.forEach((el, k) => el.classList.toggle('active', k === id));
       labelEls.forEach((el, k) => el.classList.toggle('active', k === id));
       constLabelEls.forEach(({ el }) => el.classList.remove('active'));
+      dsoLabelEls.forEach(({ el }) => el.classList.remove('active'));
 
-      // Highlight selected orbit line softly while keeping crowded minor orbits tidy
+      // Highlight selected comet-fade orbit line cleanly via shader uniform
       orbitLines.forEach(({ planet, line }) => {
-        const base = planet.dwarf ? 0.28 : 0.44;
-        line.material.opacity = (planet.id === id) ? 0.9 : base;
+        if (line.material.uniforms?.uHighlight) {
+          line.material.uniforms.uHighlight.value = (planet.id === id) ? 1.0 : 0.0;
+        }
       });
-      asteroidOrbitLines.forEach(({ body, line, baseOpacity }) => {
-        line.material.opacity = (body.id === id) ? 0.9 : baseOpacity;
+      asteroidOrbitLines.forEach(({ body, line }) => {
+        if (line.material.uniforms?.uHighlight) {
+          line.material.uniforms.uHighlight.value = (body.id === id) ? 1.0 : 0.0;
+        }
+      });
+      majorMoonOrbits.forEach(({ meta, line }) => {
+        line.material.opacity = (meta.id === id) ? 0.78 : 0.22;
       });
 
       let dist;
@@ -3504,8 +4303,8 @@
       let targetTheta = null;
       if (id === 'sun') {
         dist = state.scaleMode === 'true' ? 240 : 128;
-      } else if (id === 'moon') {
-        dist = 1.45;
+      } else if (id === 'moon' || entry.meta.isMajorMoon) {
+        dist = Math.max(0.75, entry.meta.radius * 5.8);
         const p = entry.root.position;
         targetTheta = Math.atan2(-p.x, -p.z) + 0.85;
         targetPhi = 1.28;
@@ -3599,8 +4398,39 @@
     let earthLastState = null;
     let moonLastState = null;
 
+    function selectDSO(idx) {
+      const dm = dsoMeta[idx];
+      if (!dm) return;
+      state.selectedConstellation = null;
+      state.selectedDSO = idx;
+      constLabelEls.forEach(({ el }) => el.classList.remove('active'));
+      dsoLabelEls.forEach(({ meta, el }) => el.classList.toggle('active', meta.idx === idx));
+      const infoPanel = document.getElementById('info-panel');
+      if (infoPanel.classList.contains('collapsed')) {
+        infoPanel.classList.remove('collapsed');
+        document.getElementById('btn-collapse-info').textContent = '收起';
+      }
+      document.getElementById('info-swatch').style.background = dm.color;
+      document.getElementById('info-name').textContent = dm.name;
+      document.getElementById('info-en').textContent = `${dm.en} · ${dm.latin}`;
+      document.getElementById('info-type').textContent = `深空天体 · ${dm.type}`;
+      document.getElementById('info-desc').textContent = '基于 J2000 历元真实赤经/赤纬投影至天球背景，点击可查阅深空观测信息与科普。';
+      document.getElementById('info-live-title').textContent = '天体坐标与亮度';
+      document.getElementById('info-live-kv').innerHTML = [
+        ['距地球', dm.dist],
+        ['视星等', dm.mag],
+        ['赤经 / 赤纬', `${dm.ra.toFixed(2)}h / ${dm.dec >= 0 ? '+' : ''}${dm.dec.toFixed(2)}°`]
+      ].map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+      document.getElementById('info-static-title').textContent = '分类';
+      document.getElementById('info-static-kv').innerHTML = [
+        ['天体编号', dm.en],
+        ['类型', dm.type]
+      ].map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+      document.getElementById('info-trivia').innerHTML = dm.trivia.map(t => `<div class="trivia-item">${t}</div>`).join('');
+    }
+
     function updateLiveInfoPanel() {
-      if (state.selectedConstellation !== null) return;
+      if (state.selectedConstellation !== null || state.selectedDSO !== null) return;
       const entry = bodyRegistry.get(state.selectedId);
       if (!entry) return;
       const id = state.selectedId;
@@ -3617,6 +4447,18 @@
         rows.push(['光行时间', `${(moonLastState.distKm / LIGHT_SPEED_KM_S).toFixed(2)} 光秒`]);
         rows.push(['地心黄经 λ', `${moonLastState.lonDeg.toFixed(2)}°`]);
         rows.push(['地心黄纬 β', `${moonLastState.latDeg >= 0 ? '+' : ''}${moonLastState.latDeg.toFixed(2)}°`]);
+      } else if (entry.meta.isMajorMoon) {
+        const parent = bodyRegistry.get(entry.meta.parent);
+        const pName = parent?.meta?.name || entry.meta.parent;
+        rows.push(['所属母星', pName]);
+        if (parent?.state) {
+          rows.push(['母星日心距', `${parent.state.rAU.toFixed(4)} AU`]);
+          rows.push(['母星黄经 λ', `${parent.state.lonDeg.toFixed(2)}°`]);
+        }
+        rows.push(['轨道倾角', `${entry.meta.incDeg.toFixed(2)}°`]);
+        if (entry.state?.lonDeg !== undefined) {
+          rows.push(['绕母星相位', `${entry.state.lonDeg.toFixed(1)}°`]);
+        }
       } else if (entry.state) {
         const st = entry.state;
         rows.push(['日心距离', `${st.rAU.toFixed(5)} AU`]);
@@ -3685,6 +4527,24 @@
       asteroidOrbitsGroup.visible = state.showBelt;
       e.target.classList.toggle('active', state.showBelt);
     });
+
+    function updateQualityBtn() {
+      const btn = document.getElementById('btn-quality');
+      if (!btn) return;
+      const map = { cinema: '画质: 电影', balanced: '画质: 均衡', eco: '画质: 节能' };
+      btn.textContent = map[state.quality] || '画质: 均衡';
+      btn.classList.toggle('active', state.quality !== 'eco');
+    }
+    const qBtn = document.getElementById('btn-quality');
+    if (qBtn) {
+      qBtn.addEventListener('click', () => {
+        const order = hasHDRBloom ? ['cinema', 'balanced', 'eco'] : ['eco'];
+        const idx = order.indexOf(state.quality);
+        state.quality = order[(idx + 1) % order.length];
+        updateQualityBtn();
+      });
+    }
+    updateQualityBtn();
 
     function toggleConstellations() {
       state.showConstellations = !state.showConstellations;
@@ -3803,6 +4663,7 @@
        8. Real-Time Update & Render Loop
        ========================================================================= */
     const _proj = new THREE.Vector3();
+    const _tmpQuat = new THREE.Quaternion();
     let lastClockRefresh = 0;
 
     function updateSimulation(dtReal, forceRebuild = false) {
@@ -3839,12 +4700,19 @@
           entry.mesh.rotation.y = gmstDeg * DEG2RAD;
           earthPos = entry.root.position;
           earthLastState = st;
+          moonUniforms.uEarthPos.value.copy(entry.root.position);
         } else {
           entry.mesh.rotation.y = (dDays / p.rotPeriodDays) * TWO_PI;
+        }
+        if (entry.orbitLine?.material?.uniforms?.uHeadPhase) {
+          entry.orbitLine.material.uniforms.uHeadPhase.value = st.eccPhase;
         }
         if (p.id === 'jupiter') jupiterLonDeg = st.lonDeg;
         if (p.id === 'saturn') {
           saturnRingUniforms.uPlanetPos.value.copy(entry.root.position);
+          saturnGlobeUniforms.uPlanetPos.value.copy(entry.root.position);
+          // Sync Saturn ring normal with its tilted equatorial plane (+Y axis in tiltGroup world space)
+          saturnGlobeUniforms.uRingNormal.value.set(0, 1, 0).applyQuaternion(entry.tiltGroup.getWorldQuaternion(_tmpQuat)).normalize();
         }
       });
 
@@ -3862,7 +4730,31 @@
         if (!a.category || a.category !== 'dwarf') {
           entry.mesh.rotation.x = Math.sin(a.seed) * 0.35;
         }
+        if (entry.orbitLine?.material?.uniforms?.uHeadPhase) {
+          entry.orbitLine.material.uniforms.uHeadPhase.value = st.eccPhase;
+        }
         entry.state = st;
+      });
+
+      // Update 7 major moons (Jupiter Galilean + Saturn Titan/Enceladus + Pluto Charon)
+      const galileanOrder = { io: 0, europa: 1, ganymede: 2, callisto: 3 };
+      majorMoonEntries.forEach(rec => {
+        const mm = rec.meta;
+        const parent = bodyRegistry.get(mm.parent);
+        if (!parent) return;
+        const ang = (mm.phase0Deg * DEG2RAD) + (dDays / mm.orbitalPeriodDays) * TWO_PI;
+        const inc = mm.incDeg * DEG2RAD;
+        const lx = Math.cos(ang) * mm.orbitRadiusVis;
+        const lz = -Math.sin(ang) * mm.orbitRadiusVis;
+        const ly = Math.sin(ang) * Math.sin(inc) * mm.orbitRadiusVis;
+        const pp = parent.root.position;
+        rec.root.position.set(pp.x + lx, pp.y + ly, pp.z + lz * Math.cos(inc));
+        rec.mesh.rotation.y = ang + Math.PI;
+        rec.orbitLine.position.copy(pp);
+        rec.state = { lonDeg: normDeg(ang * RAD2DEG) };
+        if (mm.id in galileanOrder) {
+          jupiterUniforms.uMoonPos.value[galileanOrder[mm.id]].copy(rec.root.position);
+        }
       });
 
       // Dynamic anti-sunward glowing tails for comets (scaled by heliocentric distance)
@@ -3915,6 +4807,7 @@
         );
         moonMesh.rotation.y = Math.atan2(-moonSt.uz, moonSt.ux) + Math.PI;
         moonOrbitLine.position.copy(earthPos);
+        earthUniforms.uMoonPos.value.copy(moonMesh.position);
       }
 
       if (state.showBelt) updateAsteroidBelt(state.scaleMode, dDays, jupiterLonDeg);
@@ -3951,7 +4844,7 @@
         const x = (_proj.x * 0.5 + 0.5) * w;
         const y = (-_proj.y * 0.5 + 0.5) * h;
         const dCam = camera.position.distanceTo(entry.root.position);
-        if (id === 'moon' && dCam > 45) {
+        if ((id === 'moon' || entry.meta.isMajorMoon) && state.selectedId !== id && dCam > 48) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           return;
@@ -3992,6 +4885,28 @@
         el.style.top = `${y.toFixed(1)}px`;
       });
 
+      // Deep-Sky Object (DSO) labels
+      dsoLabelEls.forEach(({ meta, el }) => {
+        if (!state.showConstellations) {
+          el.style.display = 'none';
+          return;
+        }
+        _proj.copy(meta.pos).project(camera);
+        if (_proj.z < -1 || _proj.z > 1) {
+          el.style.display = 'none';
+          return;
+        }
+        const x = (_proj.x * 0.5 + 0.5) * w;
+        const y = (-_proj.y * 0.5 + 0.5) * h;
+        if (x < -60 || x > w + 60 || y < -20 || y > h + 20) {
+          el.style.display = 'none';
+          return;
+        }
+        el.style.display = 'block';
+        el.style.left = `${x.toFixed(1)}px`;
+        el.style.top = `${y.toFixed(1)}px`;
+      });
+
       if (state.showGrid) {
         const vr = mapDistanceAU(state.scaleMode === 'true' ? 35 : 42, state.scaleMode);
         _proj.set(vr, 0, 0).project(camera);
@@ -4012,6 +4927,7 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (bloomPipeline) bloomPipeline.resize(window.innerWidth, window.innerHeight, state.quality === 'cinema' ? 4 : 0);
     });
 
     // =========================================================================
@@ -4125,11 +5041,17 @@
 
       // Moon 4K LRO + LOLA DEM normal
       track(loadTex(isBg ? 'textures/bg/moon.webp' : 'textures/moon_color_4k.webp', true).then(t => {
-        swapMap(bodyRegistry.get('moon'), 'map', t);
+        if (!t) return;
+        const old = moonUniforms.uMap.value;
+        moonUniforms.uMap.value = t;
+        if (old && old.dispose) old.dispose();
       }));
       if (!isBg) {
         track(loadTex('textures/moon_normal_4k.webp', false).then(t => {
-          swapMap(bodyRegistry.get('moon'), 'normalMap', t, true);
+          if (!t) return;
+          const old = moonUniforms.uNormalMap.value;
+          moonUniforms.uNormalMap.value = t;
+          if (old && old.dispose) old.dispose();
         }));
       }
 
@@ -4145,17 +5067,22 @@
 
       // Jupiter, Saturn, Saturn Rings
       track(loadTex(isBg ? 'textures/bg/jupiter.webp' : 'textures/jupiter_2k.webp', true).then(t => {
-        swapMap(bodyRegistry.get('jupiter'), 'map', t);
-        if (t && bodyRegistry.get('jupiter')?.mesh?.material) bodyRegistry.get('jupiter').mesh.material.bumpMap = t;
+        if (!t) return;
+        const old = jupiterUniforms.uMap.value;
+        jupiterUniforms.uMap.value = t;
+        if (old && old.dispose) old.dispose();
       }));
       track(loadTex(isBg ? 'textures/bg/saturn.webp' : 'textures/saturn_2k.webp', true).then(t => {
-        swapMap(bodyRegistry.get('saturn'), 'map', t);
-        if (t && bodyRegistry.get('saturn')?.mesh?.material) bodyRegistry.get('saturn').mesh.material.bumpMap = t;
+        if (!t) return;
+        const old = saturnGlobeUniforms.uMap.value;
+        saturnGlobeUniforms.uMap.value = t;
+        if (old && old.dispose) old.dispose();
       }));
       track(loadTex(isBg ? 'textures/bg/saturn_ring.webp' : 'textures/saturn_ring_2k.webp', true).then(t => {
         if (!t) return;
         const old = saturnRingUniforms.uRingTex.value;
         saturnRingUniforms.uRingTex.value = t;
+        saturnGlobeUniforms.uRingTex.value = t;
         if (old && old.dispose) old.dispose();
       }));
 
@@ -4182,6 +5109,18 @@
         track(loadTex('textures/haumea_1k.webp', true).then(t => swapMap(bodyRegistry.get('haumea'), 'map', t)));
         track(loadTex('textures/makemake_1k.webp', true).then(t => swapMap(bodyRegistry.get('makemake'), 'map', t)));
         track(loadTex('textures/eris_1k.webp', true).then(t => swapMap(bodyRegistry.get('eris'), 'map', t)));
+
+        // 7 Major Moons (NASA/USGS/Cassini/New Horizons/Celestia)
+        MAJOR_MOON_DATA.forEach(mm => {
+          track(loadTex(`textures/${mm.id}_1k.webp`, true).then(t => {
+            if (!t) return;
+            const entry = bodyRegistry.get(mm.id);
+            if (!entry?.mesh?.material) return;
+            entry.mesh.material.color.setHex(0xffffff);
+            entry.mesh.material.map = t;
+            entry.mesh.material.needsUpdate = true;
+          }));
+        });
 
         // 6 real NASA 3D Resources GLB asteroid shape models
         MINOR_BODY_DATA.filter(m => m.glb).forEach(m => {
@@ -4225,6 +5164,10 @@
       asteroidCount: MINOR_BODY_DATA.filter(m => m.category === 'asteroid').length,
       cometCount: MINOR_BODY_DATA.filter(m => m.isComet).length,
       constellationCount: CONSTELLATION_DATA.length,
+      dsoCount: DSO_DATA.length,
+      majorMoonCount: MAJOR_MOON_DATA.length,
+      quality: state.quality,
+      bloomActive: !!(bloomPipeline && state.quality !== 'eco'),
       hdTexturesLoaded,
       glbModelsLoaded,
       isLive: state.isLive,
@@ -4262,7 +5205,10 @@
       const tSec = now * 0.001;
       sunUniforms.uTime.value = tSec;
       sunChromoUniforms.uTime.value = tSec;
+      promUniforms.uTime.value = tSec;
+      zodiacalMat.uniforms.uTime.value = tSec;
       earthAuroraUniforms.uTime.value = tSec;
+      promGroup.rotation.y = sunMesh.rotation.y;
       updateSimulation(dt, false);
 
       // Gentle optical glare fade with distance from Sun
@@ -4277,7 +5223,12 @@
       const followPos = (state.selectedId !== 'sun' && followEntry) ? followEntry.root.position : null;
       controller.update(dt, followPos);
 
-      renderer.render(scene, camera);
+      if (bloomPipeline && state.quality !== 'eco') {
+        bloomPipeline.render(scene, camera, state.quality);
+      } else {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+      }
       updateLabels();
     }
     requestAnimationFrame(animate);
