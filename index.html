@@ -2107,17 +2107,18 @@
 
     function createSolarFlareTexture() {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 128;
+      c.width = 512; c.height = 256;
       const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(256, 64, 0, 256, 64, 256);
+      ctx.save();
+      ctx.translate(256, 128);
+      ctx.scale(1.0, 0.44);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 240);
       g.addColorStop(0.0, 'rgba(255,244,210,0.42)');
       g.addColorStop(0.25, 'rgba(255,196,120,0.16)');
       g.addColorStop(0.6, 'rgba(180,210,255,0.06)');
       g.addColorStop(1.0, 'rgba(0,0,0,0)');
-      ctx.save();
-      ctx.scale(1.0, 0.25);
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillRect(-256, -256, 512, 512);
       ctx.restore();
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -2260,7 +2261,7 @@
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 122);
       g.addColorStop(0.0, innerColor);
       g.addColorStop(0.28, midColor);
       g.addColorStop(0.62, 'rgba(255, 120, 20, 0.10)');
@@ -2468,7 +2469,7 @@
       blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.42
     });
     const solarFlare = new THREE.Sprite(solarFlareMat);
-    solarFlare.scale.set(58, 12, 1);
+    solarFlare.scale.set(52, 16, 1);
     sunGroup.add(solarFlare);
     scene.add(sunGroup);
 
