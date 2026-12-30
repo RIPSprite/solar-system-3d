@@ -104,16 +104,47 @@
     .const-label {
       position: absolute;
       transform: translate(-50%, -50%);
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 1px 6px;
+      border-radius: 999px;
       font-size: 10.5px;
-      letter-spacing: 0.8px;
-      color: rgba(135, 198, 255, 0.55);
-      text-shadow: 0 0 8px rgba(45, 120, 220, 0.45);
+      letter-spacing: 0.4px;
+      color: rgba(145, 206, 255, 0.72);
+      text-shadow: 0 0 8px rgba(45, 120, 220, 0.5);
       white-space: nowrap;
-      transition: opacity 0.2s;
+      border: 1px solid transparent;
+      transition: opacity 0.2s, color 0.15s, background 0.15s, border-color 0.15s;
     }
     .const-label.zodiac {
-      color: rgba(145, 224, 255, 0.68);
+      color: rgba(155, 228, 255, 0.80);
+    }
+    .const-label:hover, .const-label.active {
+      color: #fff;
+      background: rgba(16, 42, 86, 0.74);
+      border-color: rgba(125, 211, 252, 0.52);
+      z-index: 6;
+    }
+    .lbl-en {
+      font-size: 9px;
+      color: rgba(186, 208, 240, 0.72);
+      font-weight: 400;
+      margin-left: 2px;
+      letter-spacing: 0.15px;
+    }
+    .trivia-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .trivia-item {
+      font-size: 11.2px;
+      line-height: 1.5;
+      color: #c9d8f4;
+      background: rgba(20, 34, 62, 0.42);
+      border-left: 2px solid rgba(94, 164, 255, 0.65);
+      border-radius: 0 6px 6px 0;
+      padding: 5px 8px;
     }
     .rail-sep {
       height: 1px;
@@ -622,14 +653,19 @@
         <div class="info-type" id="info-type">恒星</div>
         <div class="info-desc" id="info-desc"></div>
 
-        <div class="telemetry-section">
-          <div class="section-label">实时星历位置</div>
+        <div class="telemetry-section" id="info-live-section">
+          <div class="section-label" id="info-live-title">实时星历位置</div>
           <div class="kv-grid" id="info-live-kv"></div>
         </div>
 
         <div class="telemetry-section">
-          <div class="section-label">物理与轨道参数</div>
+          <div class="section-label" id="info-static-title">物理与轨道参数</div>
           <div class="kv-grid" id="info-static-kv"></div>
+        </div>
+
+        <div class="telemetry-section" id="info-trivia-section">
+          <div class="section-label">天文小科普</div>
+          <div class="trivia-list" id="info-trivia"></div>
         </div>
 
         <div class="hint-line">
@@ -729,10 +765,16 @@
     // Elements: [base, ratePerCentury]
     const PLANET_DATA = [
       {
-        id: 'mercury', name: '水星', en: 'Mercury', type: '类地行星', color: '#b7b0a5',
+        id: 'mercury', name: '水星', en: 'Mercury', sciName: 'Mercury (☿)', type: '类地行星', color: '#b7b0a5',
         key: '1', radius: 0.42, orbitColor: 0x9ea5b5, obliquity: 0.03,
         rotPeriodDays: 58.6462, orbitalPeriodDays: 87.969, radiusKm: 2439.7, moons: 0,
+        extraFacts: [['表面温度', '-180 ~ +430 ℃'], ['大气特征', '极稀薄外逸层']],
         desc: '太阳系最小、离太阳最近的行星，轨道偏心率极大，昼夜温差超过 600℃。',
+        trivia: [
+          '水星处于 3:2 自转轨道共振：每公转 2 圈恰好自转 3 圈，一个“太阳日”长达约 176 地球日（是它公转周期的两倍）。',
+          '金属铁核占其半径约 85%，比例在八大行星中最高，常被天文学家称为“太空炮弹”。',
+          '尽管最靠近太阳，但水星两极永久阴影区的陨石坑底部仍保存着水冰。'
+        ],
         elements: {
           a: [0.38709927, 0.00000037], e: [0.20563593, 0.00001906],
           I: [7.00497902, -0.00594749], L: [252.25032350, 149472.67411175],
@@ -740,10 +782,16 @@
         }
       },
       {
-        id: 'venus', name: '金星', en: 'Venus', type: '类地行星', color: '#e6c280',
+        id: 'venus', name: '金星', en: 'Venus', sciName: 'Venus (♀)', type: '类地行星', color: '#e6c280',
         key: '2', radius: 0.78, orbitColor: 0xd9be8a, obliquity: 177.36,
         rotPeriodDays: -243.0185, orbitalPeriodDays: 224.701, radiusKm: 6051.8, moons: 0,
+        extraFacts: [['地表温度', '约 +465 ℃'], ['主要大气', 'CO₂ 96.5% · 92 atm']],
         desc: '被浓密二氧化碳与硫酸云层包裹，存在强烈温室效应与逆向自转（自东向西）。',
+        trivia: [
+          '金星是“一天比一年长”的行星：恒星自转周期 243 天，而公转一周只需 224.7 天，且自东向西逆转（太阳西升东落）。',
+          '虽然距太阳比水星远，但失控的温室效应让金星成为太阳系最热的行星，地表温度足以熔化铅。',
+          '它是夜空中除月球外最亮的自然天体，在地球上清晨称“启明星”，黄昏称“长庚星”。'
+        ],
         elements: {
           a: [0.72333566, 0.00000390], e: [0.00677672, -0.00004107],
           I: [3.39467605, -0.00078890], L: [181.97909950, 58517.81538729],
@@ -751,10 +799,16 @@
         }
       },
       {
-        id: 'earth', name: '地球', en: 'Earth', type: '类地行星', color: '#4da3ff',
+        id: 'earth', name: '地球', en: 'Earth', sciName: 'Terra · Earth (⊕)', type: '类地行星', color: '#4da3ff',
         key: '3', radius: 0.85, orbitColor: 0x4b9eff, obliquity: 23.439,
         rotPeriodDays: 0.99726968, orbitalPeriodDays: 365.256, radiusKm: 6371.0, moons: 1,
+        extraFacts: [['平均地表温', '约 +15 ℃'], ['主要大气', 'N₂ 78% · O₂ 21%']],
         desc: '我们的蓝色家园，按格林尼治恒星时（GMST）实时自转，昼夜晨昏线与现实世界同步。',
+        trivia: [
+          '四季成因并非日地远近：每年 1 月初地球过近日点（约 0.983 AU），北半球反而是隆冬；真正决定四季的是 23.44° 黄赤交角。',
+          '地球自转周期“恒星日”为 23 时 56 分 4 秒，比太阳日少约 4 分钟，本页面严格按 GMST 实时旋转。',
+          '约 71% 地表被液态海洋覆盖，且拥有保护生命免受太阳风剥离的偶极磁场。'
+        ],
         elements: {
           a: [1.00000261, 0.00000562], e: [0.01671123, -0.00004392],
           I: [-0.00001531, -0.01294668], L: [100.46457166, 35999.37244981],
@@ -762,10 +816,16 @@
         }
       },
       {
-        id: 'mars', name: '火星', en: 'Mars', type: '类地行星', color: '#d96b43',
+        id: 'mars', name: '火星', en: 'Mars', sciName: 'Mars (♂)', type: '类地行星', color: '#d96b43',
         key: '4', radius: 0.58, orbitColor: 0xc96b4b, obliquity: 25.19,
         rotPeriodDays: 1.025957, orbitalPeriodDays: 686.980, radiusKm: 3389.5, moons: 2,
+        extraFacts: [['平均地表温', '约 -63 ℃'], ['主要大气', 'CO₂ 95% · 0.006 atm']],
         desc: '表面富含氧化铁尘埃呈铁锈红色，拥有太阳系最高火山奥林匹斯山与巨大水手号峡谷。',
+        trivia: [
+          '奥林匹斯山高达 21.9 km，约是珠穆朗玛峰的 2.5 倍，底座宽度可覆盖整个法国。',
+          '火星一天约 24 小时 37 分钟（称“火星日 Sol”），转轴倾角 25.19° 也与地球高度接近，因此有明显四季。',
+          '其两颗小卫星火卫一、火卫二外形不规则，其中火卫一正缓慢靠近火星，未来数千万年内可能解体成行星环。'
+        ],
         elements: {
           a: [1.52371034, 0.00001847], e: [0.09339410, 0.00007882],
           I: [1.84969142, -0.00813131], L: [-4.55343205, 19140.30268499],
@@ -773,10 +833,16 @@
         }
       },
       {
-        id: 'jupiter', name: '木星', en: 'Jupiter', type: '气态巨行星', color: '#d8b48a',
+        id: 'jupiter', name: '木星', en: 'Jupiter', sciName: 'Jupiter (♃)', type: '气态巨行星', color: '#d8b48a',
         key: '5', radius: 2.35, orbitColor: 0xbda17c, obliquity: 3.13,
         rotPeriodDays: 0.41354, orbitalPeriodDays: 4332.59, radiusKm: 69911, moons: 95,
+        extraFacts: [['云顶温度', '约 -110 ℃'], ['主要成分', 'H₂ 90% · He 10%']],
         desc: '太阳系最大的行星，质量为其余行星总和的 2.5 倍，著名的大红斑已持续数百年。',
+        trivia: [
+          '木星是八大行星中自转最快的一颗，仅需 9 小时 55 分，强烈的离心力使其赤道明显鼓起成扁球体。',
+          '标志性的大红斑是一个持续超过 350 年的反气旋风暴，宽度仍大于整个地球。',
+          '木星轨道前后 ±60°（L4、L5 拉格朗日点）聚集着两群“特洛伊小行星”，本场景已按实时木星黄经动态渲染。'
+        ],
         elements: {
           a: [5.20288700, -0.00011607], e: [0.04838624, -0.00013253],
           I: [1.30439695, -0.00183714], L: [34.39644051, 3034.74612775],
@@ -784,10 +850,16 @@
         }
       },
       {
-        id: 'saturn', name: '土星', en: 'Saturn', type: '气态巨行星', color: '#e8d09b',
+        id: 'saturn', name: '土星', en: 'Saturn', sciName: 'Saturn (♄)', type: '气态巨行星', color: '#e8d09b',
         key: '6', radius: 1.98, orbitColor: 0xcfbb87, obliquity: 26.73,
         rotPeriodDays: 0.44401, orbitalPeriodDays: 10759.22, radiusKm: 58232, moons: 146,
+        extraFacts: [['云顶温度', '约 -140 ℃'], ['平均密度', '0.687 g/cm³（低于水）']],
         desc: '以壮丽宽广的冰晶行星环著称，卡西尼缝将主环清晰分隔，平均密度低于液态水。',
+        trivia: [
+          '土星是太阳系唯一平均密度小于液态水的行星（0.687 g/cm³），理论上若有足够大的海洋，它能浮在水面上。',
+          '土星环跨度约 28 万公里，却极其纤薄——主体平均厚度仅约 10 米至数十米，99% 以上由水冰组成。',
+          '土星北极常年盘踞着一个直径近 3 万公里的巨型正六边形急流风暴，由流体罗斯贝波维持。'
+        ],
         hasRings: true,
         elements: {
           a: [9.53667594, -0.00125060], e: [0.05386179, -0.00050991],
@@ -796,10 +868,16 @@
         }
       },
       {
-        id: 'uranus', name: '天王星', en: 'Uranus', type: '冰巨行星', color: '#8ad8e6',
+        id: 'uranus', name: '天王星', en: 'Uranus', sciName: 'Uranus (♅)', type: '冰巨行星', color: '#8ad8e6',
         key: '7', radius: 1.32, orbitColor: 0x6fb7c9, obliquity: 97.77,
         rotPeriodDays: -0.71833, orbitalPeriodDays: 30688.5, radiusKm: 25362, moons: 28,
+        extraFacts: [['云顶温度', '最低 -224 ℃'], ['大气特征', '甲烷吸收红光呈青蓝']],
         desc: '转轴倾角高达 97.77°，几乎“横躺”在轨道平面上滚动公转，大气含甲烷呈青白色。',
+        trivia: [
+          '由于“横躺”公转，天王星的每一个极区都会连续经历约 42 年的极昼与 42 年的极夜。',
+          '尽管比海王星离太阳更近，天王星却曾测得太阳系行星最低大气温度（-224℃），因其内部热流极弱。',
+          '它是人类历史上第一颗通过望远镜（1781 年威廉·赫歇尔）新发现的行星，并拥有 13 道暗窄光环。'
+        ],
         hasUranusRing: true,
         elements: {
           a: [19.18916464, -0.00196176], e: [0.04725744, -0.00004397],
@@ -808,10 +886,16 @@
         }
       },
       {
-        id: 'neptune', name: '海王星', en: 'Neptune', type: '冰巨行星', color: '#4973f0',
+        id: 'neptune', name: '海王星', en: 'Neptune', sciName: 'Neptune (♆)', type: '冰巨行星', color: '#4973f0',
         key: '8', radius: 1.28, orbitColor: 0x4b70d4, obliquity: 28.32,
         rotPeriodDays: 0.67125, orbitalPeriodDays: 60182, radiusKm: 24622, moons: 16,
+        extraFacts: [['云顶温度', '约 -214 ℃'], ['最大风速', '可达 2,100 km/h']],
         desc: '太阳系最外侧大行星，拥有超音速风暴系统，是人类通过数学计算率先预言发现的行星。',
+        trivia: [
+          '1846 年天文学家根据天王星轨道摄动“笔尖算出来”海王星，随后在预测位置 1° 内观测到它。',
+          '海王星拥有太阳系最狂暴的风，风速最高超过 2,100 km/h，远超音速。',
+          '自 1846 年发现以来，直到 2011 年 7 月海王星才刚刚完成它的第一个完整公转周期（164.8 年）。'
+        ],
         elements: {
           a: [30.06992276, 0.00026291], e: [0.00859048, 0.00005105],
           I: [1.77004347, 0.00035372], L: [-55.12002969, 218.45945325],
@@ -819,10 +903,16 @@
         }
       },
       {
-        id: 'pluto', name: '冥王星', en: 'Pluto', type: '矮行星', color: '#c8b09a',
+        id: 'pluto', name: '冥王星', en: 'Pluto', sciName: '(134340) Pluto (♇)', type: '柯伊伯带矮行星', color: '#c8b09a',
         key: '9', radius: 0.36, orbitColor: 0x8f7e72, obliquity: 122.53, dwarf: true,
         rotPeriodDays: -6.38723, orbitalPeriodDays: 90560, radiusKm: 1188.3, moons: 5,
+        extraFacts: [['地表温度', '约 -229 ℃'], ['轨道倾角', '17.14°（偏心 0.249）']],
         desc: '柯伊伯带著名矮行星，轨道倾角 17.1°、偏心率 0.249，表面有标志性的心形“汤博区”。',
+        trivia: [
+          '冥王星的标志性白色心形平原“汤博区”左叶（史普尼克平原）是一片不断缓慢对流翻新的固态氮冰川。',
+          '它与最大卫星卡戎（Charon）相互潮汐锁定，且共同质心位于冥王星地表之外，堪称“双矮行星系统”。',
+          '由于偏心率极高，冥王星在 1979–1999 年间一度比海王星更靠近太阳；两者因 2:3 共振永远不会相撞。'
+        ],
         elements: {
           a: [39.48211675, -0.00031596], e: [0.24882730, 0.00005170],
           I: [17.14001206, 0.00004818], L: [238.92903833, 145.20780515],
@@ -832,16 +922,28 @@
     ];
 
     const SUN_INFO = {
-      id: 'sun', name: '太阳', en: 'Sun', type: 'G2V 主序恒星', color: '#ffbd55',
+      id: 'sun', name: '太阳', en: 'Sun', sciName: 'Sol · Sun (☉)', type: 'G2V 主序恒星', color: '#ffbd55',
       key: '0', radius: 4.4, radiusKm: 696340, rotPeriodDays: 25.05, obliquity: 7.25,
-      desc: '太阳系的中心恒星，占据系统 99.86% 的质量，表面温度约 5778 K，持续为行星提供光与热。'
+      extraFacts: [['光球层温度', '约 5,778 K'], ['核心温度', '约 1,500 万 K']],
+      desc: '太阳系的中心恒星，占据系统 99.86% 的质量，表面温度约 5778 K，持续为行星提供光与热。',
+      trivia: [
+        '太阳每秒钟将约 6 亿吨氢聚变成氦，其中约 400 万吨质量按 E = mc² 转化为辐射能量照耀太阳系。',
+        '阳光飞抵地球仅需约 8 分 19 秒，但光子从太阳核心反复散射逃逸到表面却可能需要数万至十余万年。',
+        '太阳并非刚体：赤道自转一圈约 25 天，两极地区则慢至约 35 天（较差自转）。'
+      ]
     };
 
     const MOON_INFO = {
-      id: 'moon', name: '月球', en: 'Moon', type: '地球天然卫星', color: '#c9ccd4',
+      id: 'moon', name: '月球', en: 'Moon', sciName: 'Luna · Moon (☽)', type: '地球天然卫星', color: '#c9ccd4',
       radius: 0.24, radiusKm: 1737.4, orbitalPeriodDays: 27.3217, rotPeriodDays: 27.3217,
       obliquity: 6.68, visualOrbitRadius: 2.35,
-      desc: '地球唯一天然卫星，受潮汐锁定始终以同一面朝向地球，采用含摄动修正的 Meeus 简化模型定位。'
+      extraFacts: [['表面温度', '-173 ~ +127 ℃'], ['退行速率', '约 +3.8 cm/年']],
+      desc: '地球唯一天然卫星，受潮汐锁定始终以同一面朝向地球，采用含摄动修正的 Meeus 简化模型定位。',
+      trivia: [
+        '月球与地球之间的潮汐摩擦正让月球每年远离地球约 3.8 厘米，同时让地球自转每世纪变慢约 1.7 毫秒。',
+        '它并非“没有黑夜”：月背和正面一样每 29.5 天经历完整昼夜交替，只是从地球永远只能看到同一面（受天平动影响实际可见约 59%）。',
+        '主流“大碰撞假说”认为月球诞生于约 45 亿年前一颗火星大小的天体（忒伊亚）撞击原始地球后的抛射碎屑。'
+      ]
     };
 
     function solveKepler(M, e) {
@@ -958,46 +1060,76 @@
     // 6 Real Named Asteroids — NASA JPL SBDB Osculating Elements (IAU76/J2000 Ecliptic)
     const ASTEROID_DATA = [
       {
-        id: 'ceres', name: '谷神星', en: '1 Ceres', type: '主带矮行星', color: '#b9b4a8',
+        id: 'ceres', name: '谷神星', en: 'Ceres', sciName: '(1) Ceres · Dwarf Planet', type: '主带矮行星', color: '#b9b4a8',
         radius: 0.24, orbitColor: 0xa59e90, isAsteroid: true, seed: 21.1, elong: [1.0, 0.94, 0.97],
         rotPeriodDays: 0.3781, orbitalPeriodDays: 1680.15, radiusKm: 469.7, obliquity: 4.0,
         epochJD: 2455400.5, a: 2.7653485, e: 0.07913825, I: 10.58682, w: 72.58981, O: 80.39320, M0: 113.41044,
-        desc: '主小行星带中唯一达到流体静力平衡的矮行星，占小行星带总质量近 1/3，表面散落亮盐斑。'
+        extraFacts: [['光谱类型', 'C 型（含水冰黏土）'], ['发现年份', '1801 年 · 皮亚齐']],
+        desc: '主小行星带中唯一达到流体静力平衡的矮行星，占小行星带总质量近 1/3，表面散落亮盐斑。',
+        trivia: [
+          '1801 年发现后曾被当成行星长达半个世纪，2006 年与冥王星一同被归入“矮行星”。',
+          '黎明号（Dawn）探测器在奥卡托撞击坑内拍摄到耀眼白色亮斑，确认是地下卤水上涌析出的碳酸钠盐穹。'
+        ]
       },
       {
-        id: 'pallas', name: '智神星', en: '2 Pallas', type: '主带小行星', color: '#9c968e',
+        id: 'pallas', name: '智神星', en: 'Pallas', sciName: '(2) Pallas', type: '主带小行星', color: '#9c968e',
         radius: 0.19, orbitColor: 0x8f887d, isAsteroid: true, seed: 34.7, elong: [1.06, 0.92, 0.89],
         rotPeriodDays: 0.3256, orbitalPeriodDays: 1686.34, radiusKm: 256.0, obliquity: 84.0,
         epochJD: 2455400.5, a: 2.7721532, e: 0.23099956, I: 34.84090, w: 310.15094, O: 173.12950, M0: 96.14827,
-        desc: '主带第三大天体，轨道倾角高达 34.8°，像倾斜的环一样大幅穿越黄道面上下。'
+        extraFacts: [['光谱类型', 'B 型（富碳低反照）'], ['发现年份', '1802 年 · 奥伯斯']],
+        desc: '主带第三大天体，轨道倾角高达 34.8°，像倾斜的环一样大幅穿越黄道面上下。',
+        trivia: [
+          '34.8° 的超高轨道倾角让航天器极难变轨进入其轨道，迄今尚未有探测器专门飞掠它。',
+          '其表面布满密集撞击坑，外观被形容像一颗“太空高尔夫球”，且转轴倾角高达 84°（接近躺着自转）。'
+        ]
       },
       {
-        id: 'juno', name: '婚神星', en: '3 Juno', type: '主带小行星', color: '#a89f93',
+        id: 'juno', name: '婚神星', en: 'Juno', sciName: '(3) Juno', type: '主带小行星', color: '#a89f93',
         radius: 0.16, orbitColor: 0x948777, isAsteroid: true, seed: 47.3, elong: [1.12, 0.88, 0.84],
         rotPeriodDays: 0.3004, orbitalPeriodDays: 1593.92, radiusKm: 123.0, obliquity: 51.0,
         epochJD: 2455400.5, a: 2.6700912, e: 0.25498122, I: 12.98211, w: 248.10807, O: 169.91138, M0: 32.09608,
-        desc: '人类发现的第三颗小行星，典型的 S 型硅酸盐岩质小行星，轨道偏心率达 0.255。'
+        extraFacts: [['光谱类型', 'S 型（硅酸盐/铁镍）'], ['发现年份', '1804 年 · 哈丁']],
+        desc: '人类发现的第三颗小行星，典型的 S 型硅酸盐岩质小行星，轨道偏心率达 0.255。',
+        trivia: [
+          '婚神星轨道偏心率高达 0.255，近日点甚至比灶神星更靠近太阳，远日点则比谷神星更远。',
+          '地球上常见的普通球粒陨石，母体来源之一就被认为与婚神星族小行星有关。'
+        ]
       },
       {
-        id: 'vesta', name: '灶神星', en: '4 Vesta', type: '主带小行星', color: '#c4bdb0',
+        id: 'vesta', name: '灶神星', en: 'Vesta', sciName: '(4) Vesta', type: '主带小行星', color: '#c4bdb0',
         radius: 0.20, orbitColor: 0xb0a695, isAsteroid: true, seed: 58.9, elong: [1.08, 0.90, 1.02],
         rotPeriodDays: 0.2226, orbitalPeriodDays: 1325.75, radiusKm: 262.7, obliquity: 29.0,
         epochJD: 2455400.5, a: 2.3615329, e: 0.08861129, I: 7.14034, w: 151.00344, O: 103.85697, M0: 155.93275,
-        desc: '主带最明亮的天体，南极拥有巨大的雷亚西尔维娅撞击盆地与中央峰。'
+        extraFacts: [['光谱类型', 'V 型（玄武岩壳）'], ['发现年份', '1807 年 · 奥伯斯']],
+        desc: '主带最明亮的天体，南极拥有巨大的雷亚西尔维娅撞击盆地与中央峰。',
+        trivia: [
+          '灶神星是唯一在冲日时可被肉眼勉强看见的主带小行星，也是人类研究最透彻的分异型原行星化石。',
+          '南极的雷亚西尔维娅盆地直径约 500 km（几乎占满星球宽度），中央峰高达 22 km，与火星奥林匹斯山不相上下。'
+        ]
       },
       {
-        id: 'eros', name: '爱神星', en: '433 Eros', type: '近地小行星', color: '#c9a682',
+        id: 'eros', name: '爱神星', en: 'Eros', sciName: '(433) Eros · Amor NEA', type: '近地小行星', color: '#c9a682',
         radius: 0.14, orbitColor: 0xc29361, isAsteroid: true, seed: 73.2, elong: [1.65, 0.72, 0.68],
         rotPeriodDays: 0.2196, orbitalPeriodDays: 643.22, radiusKm: 8.4, obliquity: 89.0,
         epochJD: 2461200.5, a: 1.458244, e: 0.222878, I: 10.828544, w: 178.918132, O: 304.267971, M0: 62.511455,
-        desc: '第一颗被探测器环绕并软着陆的近地小行星，外形酷似一颗狭长的“太空花生”。'
+        extraFacts: [['尺寸比例', '约 34 × 11 × 11 km'], ['发现年份', '1898 年 · 维特']],
+        desc: '第一颗被探测器环绕并软着陆的近地小行星，外形酷似一颗狭长的“太空花生”。',
+        trivia: [
+          '1898 年发现的爱神星是人类第一颗已知的近地小行星，历史上曾用于精确测量日地距离（天文单位 AU）。',
+          '2000–2001 年 NASA 会合-舒梅克号（NEAR Shoemaker）探测器率先环绕它一年，并成功在其表面软着陆。'
+        ]
       },
       {
-        id: 'apophis', name: '阿波菲斯', en: '99942 Apophis', type: '近地小行星', color: '#d98a5f',
+        id: 'apophis', name: '阿波菲斯', en: 'Apophis', sciName: '(99942) Apophis · Aten NEA', type: '近地小行星', color: '#d98a5f',
         radius: 0.12, orbitColor: 0xd97d4c, isAsteroid: true, seed: 91.5, elong: [1.38, 0.84, 0.76],
         rotPeriodDays: 1.275, orbitalPeriodDays: 323.60, radiusKm: 0.185, obliquity: 0.0,
         epochJD: 2461200.5, a: 0.922359, e: 0.191149, I: 3.340997, w: 126.679571, O: 203.893651, M0: 175.330403,
-        desc: '著名近地小行星，将在 2029 年 4 月 13 日距地球表面约 3.2 万公里处超近距离安全掠过。'
+        extraFacts: [['等效直径', '约 340 米'], ['发现年份', '2004 年 · 塔克等']],
+        desc: '著名近地小行星，将在 2029 年 4 月 13 日距地球表面约 3.2 万公里处超近距离安全掠过。',
+        trivia: [
+          '2029 年 4 月 13 日掠地高度低于地球静止轨道卫星（约 3.58 万 km），届时东半球夜空肉眼可见这颗移动光点！',
+          '曾短暂登上风险榜首，经雷达精密定轨后已确认至少未来 100 年内不会撞击地球；拖动时间至 2029-04 可在本页观察其掠地瞬间。'
+        ]
       }
     ];
 
@@ -1027,30 +1159,70 @@
       return { x: xEcl * R, y: zEcl * R, z: -yEcl * R };
     }
 
-    // 20 Real Constellations (12 Zodiac + 8 Classic Bright) — J2000 RA(h), Dec(deg), Mag
+    // 20 Real Constellations (12 Zodiac + 8 Classic Bright) — J2000 RA(h), Dec(deg), Mag + IAU metadata & trivia
     const CONSTELLATION_DATA = [
       // --- 12 Zodiac Constellations ---
-      { name: '白羊座', zodiac: true, stars: [[2.12,23.46,2.0],[1.91,20.81,2.6],[1.89,19.29,3.9],[2.83,27.26,3.6]], edges: [[0,1],[1,2],[0,3]] },
-      { name: '金牛座', zodiac: true, stars: [[4.60,16.51,0.9],[5.44,28.61,1.7],[5.63,21.14,3.0],[4.33,15.63,3.7],[4.38,17.54,3.8],[4.48,19.18,3.5],[4.01,12.49,3.5],[3.79,24.11,2.9]], edges: [[0,4],[4,3],[3,6],[4,5],[5,1],[0,2],[5,7]] },
-      { name: '双子座', zodiac: true, stars: [[7.58,31.89,1.6],[7.76,28.03,1.1],[6.63,16.40,1.9],[7.34,21.98,3.5],[6.73,25.13,3.0],[6.38,22.51,2.9],[6.25,22.51,3.3],[6.75,12.89,3.4]], edges: [[0,1],[0,4],[4,5],[5,6],[1,3],[3,2],[3,7]] },
-      { name: '巨蟹座', zodiac: true, stars: [[8.27,9.19,3.5],[8.97,11.86,4.3],[8.74,18.15,3.9],[8.72,21.47,4.7],[8.78,28.76,4.0]], edges: [[0,2],[2,1],[2,3],[3,4]] },
-      { name: '狮子座', zodiac: true, stars: [[10.14,11.97,1.4],[11.82,14.57,2.1],[10.33,19.84,2.0],[11.24,20.52,2.6],[11.24,15.43,3.3],[10.28,23.42,3.4],[10.12,16.76,3.5],[9.76,23.77,3.0],[9.88,26.01,3.9]], edges: [[0,6],[6,2],[2,5],[5,8],[8,7],[2,3],[3,1],[1,4],[4,0],[3,4]] },
-      { name: '室女座', zodiac: true, stars: [[13.42,-11.16,1.0],[12.69,-1.45,2.7],[13.04,10.96,2.8],[12.93,3.40,3.4],[13.58,-0.60,3.4],[11.84,1.76,3.6],[12.33,-0.67,3.9],[14.03,1.54,4.3],[14.27,-6.00,4.1]], edges: [[0,4],[4,3],[3,2],[3,1],[1,6],[6,5],[0,8],[4,7]] },
-      { name: '天秤座', zodiac: true, stars: [[14.85,-16.04,2.8],[15.28,-9.38,2.6],[15.07,-25.28,3.3],[15.59,-14.79,3.9]], edges: [[0,1],[1,3],[3,0],[0,2]] },
-      { name: '天蝎座', zodiac: true, stars: [[16.49,-26.43,1.0],[17.56,-37.10,1.6],[17.62,-43.00,1.9],[16.01,-22.62,2.3],[16.09,-19.81,2.6],[15.98,-26.11,2.9],[16.35,-25.59,2.9],[16.60,-28.22,2.8],[16.84,-34.29,2.3],[16.86,-38.05,3.0],[16.91,-42.36,3.6],[17.20,-43.24,3.3],[17.71,-39.03,2.4]], edges: [[4,3],[5,3],[3,6],[6,0],[0,7],[7,8],[8,9],[9,10],[10,11],[11,2],[2,12],[12,1]] },
-      { name: '人马座', zodiac: true, stars: [[18.40,-34.38,1.8],[18.92,-26.30,2.1],[19.04,-29.88,2.6],[18.35,-29.83,2.7],[18.47,-25.42,2.8],[18.10,-30.42,3.0],[18.76,-26.99,3.2],[19.12,-27.67,3.3]], edges: [[5,3],[3,0],[0,2],[2,7],[7,1],[1,6],[6,4],[4,5],[4,3],[3,6],[6,2]] },
-      { name: '摩羯座', zodiac: true, stars: [[21.78,-16.13,2.9],[20.35,-14.78,3.1],[20.30,-12.51,3.6],[21.67,-16.66,3.7],[21.10,-17.23,4.1],[20.86,-26.92,4.1],[20.77,-25.27,4.1],[21.44,-22.41,3.7]], edges: [[2,1],[1,4],[4,3],[3,0],[1,6],[6,5],[5,7],[7,0]] },
-      { name: '宝瓶座', zodiac: true, stars: [[22.10,-0.32,3.0],[21.53,-5.57,2.9],[22.91,-15.82,3.3],[22.36,-1.39,3.8],[22.48,-0.02,3.7],[22.59,-0.12,4.0],[20.79,-9.50,3.8],[22.88,-7.58,3.7],[22.28,-7.78,4.2]], edges: [[6,1],[1,0],[0,3],[3,4],[4,5],[0,8],[8,7],[7,2]] },
-      { name: '双鱼座', zodiac: true, stars: [[2.03,2.76,3.8],[1.52,15.35,3.6],[1.76,9.16,4.3],[1.69,5.49,4.4],[1.50,6.14,4.8],[1.89,3.19,4.6],[23.67,5.63,4.1],[23.29,3.28,3.7],[23.99,6.86,4.0],[23.47,6.38,4.3],[23.06,3.82,4.5]], edges: [[1,2],[2,3],[3,0],[0,5],[5,4],[0,6],[6,8],[8,9],[9,7],[7,10],[10,6]] },
+      { name: '白羊座', latin: 'Aries', abbr: 'Ari', alpha: '娄宿三 Hamal (2.00 mag)', season: '秋季', zodiac: true,
+        trivia: ['两千年前的春分点位于白羊座，故称“白羊宫”；受岁差影响如今春分点已移至双鱼座。', '星座虽不大，却是黄道十二星座之首，娄宿三为橙色巨星。'],
+        stars: [[2.12,23.46,2.0],[1.91,20.81,2.6],[1.89,19.29,3.9],[2.83,27.26,3.6]], edges: [[0,1],[1,2],[0,3]] },
+      { name: '金牛座', latin: 'Taurus', abbr: 'Tau', alpha: '毕宿五 Aldebaran (0.86 mag)', season: '冬季', zodiac: true,
+        trivia: ['坐拥著名的肉眼疏散星团昴星团（M45，七姐妹星团），以及 1054 年超新星遗迹蟹状星云（M1）。', '毕宿五虽投影在毕星团前景，实际距地球仅约 65 光年，是星团距离的一半不到。'],
+        stars: [[4.60,16.51,0.9],[5.44,28.61,1.7],[5.63,21.14,3.0],[4.33,15.63,3.7],[4.38,17.54,3.8],[4.48,19.18,3.5],[4.01,12.49,3.5],[3.79,24.11,2.9]], edges: [[0,4],[4,3],[3,6],[4,5],[5,1],[0,2],[5,7]] },
+      { name: '双子座', latin: 'Gemini', abbr: 'Gem', alpha: '北河三 Pollux (1.14 mag)', season: '冬季', zodiac: true,
+        trivia: ['北河二（Castor）看似一颗星，其实是包含 6 颗恒星的罕见聚星系统！', '每年 12 月中旬的双子座流星雨母体并非彗星，而是小行星 3200 法厄同。'],
+        stars: [[7.58,31.89,1.6],[7.76,28.03,1.1],[6.63,16.40,1.9],[7.34,21.98,3.5],[6.73,25.13,3.0],[6.38,22.51,2.9],[6.25,22.51,3.3],[6.75,12.89,3.4]], edges: [[0,1],[0,4],[4,5],[5,6],[1,3],[3,2],[3,7]] },
+      { name: '巨蟹座', latin: 'Cancer', abbr: 'Cnc', alpha: '柳宿增十 Al Tarf (3.52 mag)', season: '春季', zodiac: true,
+        trivia: ['是黄道十二星座中最暗的一个，但藏着肉眼可见的鬼星团（M44，蜂巢星团）。', '英文北回归线 Tropic of Cancer 即得名于两千年前夏至点位于巨蟹座。'],
+        stars: [[8.27,9.19,3.5],[8.97,11.86,4.3],[8.74,18.15,3.9],[8.72,21.47,4.7],[8.78,28.76,4.0]], edges: [[0,2],[2,1],[2,3],[3,4]] },
+      { name: '狮子座', latin: 'Leo', abbr: 'Leo', alpha: '轩辕十四 Regulus (1.35 mag)', season: '春季', zodiac: true,
+        trivia: ['轩辕十四几乎紧贴黄道，自转极快（约 16 小时），已被甩成明显的扁椭球形。', '每年 11 月的狮子座流星雨以速度极快著称，历史上曾出现震撼的“流星暴雨”。'],
+        stars: [[10.14,11.97,1.4],[11.82,14.57,2.1],[10.33,19.84,2.0],[11.24,20.52,2.6],[11.24,15.43,3.3],[10.28,23.42,3.4],[10.12,16.76,3.5],[9.76,23.77,3.0],[9.88,26.01,3.9]], edges: [[0,6],[6,2],[2,5],[5,8],[8,7],[2,3],[3,1],[1,4],[4,0],[3,4]] },
+      { name: '室女座', latin: 'Virgo', abbr: 'Vir', alpha: '角宿一 Spica (0.97 mag)', season: '春季', zodiac: true,
+        trivia: ['全天面积第二大的星座，内部拥有庞大的室女座星系团（含著名椭圆星系 M87 与其超大质量黑洞）。', '如今的秋分点正位于室女座区域；角宿一则是两颗距离极近的蓝巨星双星。'],
+        stars: [[13.42,-11.16,1.0],[12.69,-1.45,2.7],[13.04,10.96,2.8],[12.93,3.40,3.4],[13.58,-0.60,3.4],[11.84,1.76,3.6],[12.33,-0.67,3.9],[14.03,1.54,4.3],[14.27,-6.00,4.1]], edges: [[0,4],[4,3],[3,2],[3,1],[1,6],[6,5],[0,8],[4,7]] },
+      { name: '天秤座', latin: 'Libra', abbr: 'Lib', alpha: '氐宿四 Zubeneschamali (2.61 mag)', season: '初夏', zodiac: true,
+        trivia: ['十二星座中唯一代表“无生命器物”的星座，古希腊时期曾被视作天蝎座的双钳。', '主星氐宿四在不少观测者眼中带有一抹独特的微弱绿蓝色调。'],
+        stars: [[14.85,-16.04,2.8],[15.28,-9.38,2.6],[15.07,-25.28,3.3],[15.59,-14.79,3.9]], edges: [[0,1],[1,3],[3,0],[0,2]] },
+      { name: '天蝎座', latin: 'Scorpius', abbr: 'Sco', alpha: '心宿二 Antares (0.96 mag)', season: '夏季', zodiac: true,
+        trivia: ['心宿二英文名 Antares 意为“火星的对手”，因两者同呈绯红亮色且靠近黄道常相互映衬。', '心宿二是一颗临近演化末期的红超巨星，若放到太阳位置，其半径将吞没火星轨道。'],
+        stars: [[16.49,-26.43,1.0],[17.56,-37.10,1.6],[17.62,-43.00,1.9],[16.01,-22.62,2.3],[16.09,-19.81,2.6],[15.98,-26.11,2.9],[16.35,-25.59,2.9],[16.60,-28.22,2.8],[16.84,-34.29,2.3],[16.86,-38.05,3.0],[16.91,-42.36,3.6],[17.20,-43.24,3.3],[17.71,-39.03,2.4]], edges: [[4,3],[5,3],[3,6],[6,0],[0,7],[7,8],[8,9],[9,10],[10,11],[11,2],[2,12],[12,1]] },
+      { name: '人马座', latin: 'Sagittarius', abbr: 'Sgr', alpha: '箕宿三 Kaus Australis (1.85 mag)', season: '夏季', zodiac: true,
+        trivia: ['银河系中心与超大质量黑洞人马座 A*（Sgr A*）正位于人马座方向，距我们约 2.6 万光年。', '亮星连成形象的“茶壶”轮廓，夏季银河最浓密璀璨的一段恰似从壶嘴升起的蒸汽。'],
+        stars: [[18.40,-34.38,1.8],[18.92,-26.30,2.1],[19.04,-29.88,2.6],[18.35,-29.83,2.7],[18.47,-25.42,2.8],[18.10,-30.42,3.0],[18.76,-26.99,3.2],[19.12,-27.67,3.3]], edges: [[5,3],[3,0],[0,2],[2,7],[7,1],[1,6],[6,4],[4,5],[4,3],[3,6],[6,2]] },
+      { name: '摩羯座', latin: 'Capricornus', abbr: 'Cap', alpha: '垒壁阵四 Deneb Algedi (2.85 mag)', season: '初秋', zodiac: true,
+        trivia: ['1846 年人类首次在摩羯座天区观测到通过数学预言定位的海王星。', '南回归线 Tropic of Capricorn 源自两千年前冬至点落在该星座。'],
+        stars: [[21.78,-16.13,2.9],[20.35,-14.78,3.1],[20.30,-12.51,3.6],[21.67,-16.66,3.7],[21.10,-17.23,4.1],[20.86,-26.92,4.1],[20.77,-25.27,4.1],[21.44,-22.41,3.7]], edges: [[2,1],[1,4],[4,3],[3,0],[1,6],[6,5],[5,7],[7,0]] },
+      { name: '宝瓶座', latin: 'Aquarius', abbr: 'Aqr', alpha: '虚宿一 Sadalsuud (2.90 mag)', season: '秋季', zodiac: true,
+        trivia: ['已知拥有 7 颗类地系外行星的著名恒星系统 TRAPPIST-1 就位于宝瓶座内。', '哈雷彗星碎屑造就的宝瓶座 η 与 δ 流星雨均源自该方向。'],
+        stars: [[22.10,-0.32,3.0],[21.53,-5.57,2.9],[22.91,-15.82,3.3],[22.36,-1.39,3.8],[22.48,-0.02,3.7],[22.59,-0.12,4.0],[20.79,-9.50,3.8],[22.88,-7.58,3.7],[22.28,-7.78,4.2]], edges: [[6,1],[1,0],[0,3],[3,4],[4,5],[0,8],[8,7],[7,2]] },
+      { name: '双鱼座', latin: 'Pisces', abbr: 'Psc', alpha: '右更二 Kullat Nunu (3.62 mag)', season: '秋季', zodiac: true,
+        trivia: ['现代春分点（黄经 λ = 0°）正位于双鱼座天区，是天文坐标系的重要基准。', '虽整体星光较暗，但包含壮丽的正面旋涡星系 M74。'],
+        stars: [[2.03,2.76,3.8],[1.52,15.35,3.6],[1.76,9.16,4.3],[1.69,5.49,4.4],[1.50,6.14,4.8],[1.89,3.19,4.6],[23.67,5.63,4.1],[23.29,3.28,3.7],[23.99,6.86,4.0],[23.47,6.38,4.3],[23.06,3.82,4.5]], edges: [[1,2],[2,3],[3,0],[0,5],[5,4],[0,6],[6,8],[8,9],[9,7],[7,10],[10,6]] },
       // --- 8 Classic Bright Constellations ---
-      { name: '猎户座', zodiac: false, stars: [[5.92,7.41,0.5],[5.24,-8.20,0.1],[5.42,6.35,1.6],[5.80,-9.67,2.1],[5.68,-1.94,1.8],[5.60,-1.20,1.7],[5.53,-0.30,2.2],[5.59,9.93,3.4]], edges: [[7,0],[7,2],[0,2],[0,4],[2,6],[4,5],[5,6],[4,3],[6,1],[1,3]] },
-      { name: '大熊座(北斗)', zodiac: false, stars: [[11.06,61.75,1.8],[11.03,56.38,2.4],[11.90,53.69,2.4],[12.26,57.03,3.3],[12.90,55.96,1.8],[13.40,54.93,2.2],[13.79,49.31,1.9]], edges: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
-      { name: '小熊座(北极)', zodiac: false, stars: [[2.53,89.26,2.0],[17.54,86.59,4.3],[16.77,82.04,4.2],[15.73,77.79,4.3],[14.85,74.16,2.1],[15.35,71.83,3.0],[16.29,75.76,5.0]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
-      { name: '仙后座', zodiac: false, stars: [[0.15,59.15,2.3],[0.68,56.54,2.2],[0.95,60.72,2.5],[1.43,60.24,2.7],[1.91,63.67,3.4]], edges: [[0,1],[1,2],[2,3],[3,4]] },
-      { name: '天鹅座', zodiac: false, stars: [[20.69,45.28,1.3],[20.37,40.26,2.2],[19.51,27.96,3.1],[20.77,33.97,2.5],[19.75,45.13,2.9]], edges: [[0,1],[1,2],[3,1],[1,4]] },
-      { name: '天琴座', zodiac: false, stars: [[18.62,38.78,0.0],[18.83,33.36,3.5],[18.98,32.69,3.3],[18.91,36.90,4.2],[18.75,37.61,4.4]], edges: [[0,4],[4,3],[3,2],[2,1],[1,4]] },
-      { name: '大犬座', zodiac: false, stars: [[6.75,-16.72,-1.5],[6.98,-28.97,1.5],[7.14,-26.39,1.8],[6.38,-17.96,2.0],[7.40,-29.30,2.4],[7.05,-23.83,3.0]], edges: [[3,0],[0,5],[5,2],[2,1],[2,4]] },
-      { name: '南十字座', zodiac: false, stars: [[12.44,-63.10,0.8],[12.80,-59.69,1.3],[12.52,-57.11,1.6],[12.25,-58.75,2.8]], edges: [[2,0],[3,1]] }
+      { name: '猎户座', latin: 'Orion', abbr: 'Ori', alpha: '参宿七 Rigel (0.13) · 参宿四 Betelgeuse (0.5)', season: '冬季', zodiac: false,
+        trivia: ['三颗腰带星（参宿一、二、三）斜指天狼星；腰带下方肉眼可见的猎户座大星云（M42）是最活跃的恒星摇篮之一。', '左肩红超巨星参宿四正处于演化晚年，未来十万年内随时可能爆发为明亮超新星。'],
+        stars: [[5.92,7.41,0.5],[5.24,-8.20,0.1],[5.42,6.35,1.6],[5.80,-9.67,2.1],[5.68,-1.94,1.8],[5.60,-1.20,1.7],[5.53,-0.30,2.2],[5.59,9.93,3.4]], edges: [[7,0],[7,2],[0,2],[0,4],[2,6],[4,5],[5,6],[4,3],[6,1],[1,3]] },
+      { name: '大熊座(北斗)', latin: 'Ursa Major', abbr: 'UMa', alpha: '玉衡 Alioth (1.77 mag)', season: '北天全年可见', zodiac: false,
+        trivia: ['北斗七星斗口两颗星（天璇 → 天枢）连线向外延伸约 5 倍距离，就能精准找到北极星。', '除天枢和摇光外，其余五颗北斗星拥有相近空间运动方向，构成一个松散的移动星团。'],
+        stars: [[11.06,61.75,1.8],[11.03,56.38,2.4],[11.90,53.69,2.4],[12.26,57.03,3.3],[12.90,55.96,1.8],[13.40,54.93,2.2],[13.79,49.31,1.9]], edges: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]] },
+      { name: '小熊座(北极)', latin: 'Ursa Minor', abbr: 'UMi', alpha: '北极星 Polaris (1.98 mag)', season: '北天全年可见', zodiac: false,
+        trivia: ['北极星距现代北天极仅约 0.74°，因此本模拟中地球北极轴几乎精准指向它！', '北极星并非永久不变：受 25,772 年地球进动周期影响，它将在 2100 年达到最近天极点（约 0.45°）。'],
+        stars: [[2.53,89.26,2.0],[17.54,86.59,4.3],[16.77,82.04,4.2],[15.73,77.79,4.3],[14.85,74.16,2.1],[15.35,71.83,3.0],[16.29,75.76,5.0]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
+      { name: '仙后座', latin: 'Cassiopeia', abbr: 'Cas', alpha: '王良四 Schedar (2.24 mag)', season: '北天全年可见', zodiac: false,
+        trivia: ['五颗亮星构成醒目的“W”或“M”形，与北斗七星分居北极星两侧，是北半球辨识北方的另一把钥匙。', '其方向嵌在冬季银河之中，富含疏散星团与超新星遗迹。'],
+        stars: [[0.15,59.15,2.3],[0.68,56.54,2.2],[0.95,60.72,2.5],[1.43,60.24,2.7],[1.91,63.67,3.4]], edges: [[0,1],[1,2],[2,3],[3,4]] },
+      { name: '天鹅座', latin: 'Cygnus', abbr: 'Cyg', alpha: '天津四 Deneb (1.25 mag)', season: '夏季', zodiac: false,
+        trivia: ['形如展翅飞过银河的十字架，也称“北十字”；主星天津四与织女、牛郎构成“夏季大三角”。', '著名 X 射线双星天鹅座 X-1（人类最早确认的恒星级黑洞候选体之一）即位于此。'],
+        stars: [[20.69,45.28,1.3],[20.37,40.26,2.2],[19.51,27.96,3.1],[20.77,33.97,2.5],[19.75,45.13,2.9]], edges: [[0,1],[1,2],[3,1],[1,4]] },
+      { name: '天琴座', latin: 'Lyra', abbr: 'Lyr', alpha: '织女星 Vega (0.03 mag)', season: '夏季', zodiac: false,
+        trivia: ['织女星距地球约 25 光年，是现代星等标准的零点参照星之一，约 12,000 年后将因岁差成为新一代北极星。', '紧邻天琴座底部的环状星云（M57）是最经典的彩色行星状星云之一。'],
+        stars: [[18.62,38.78,0.0],[18.83,33.36,3.5],[18.98,32.69,3.3],[18.91,36.90,4.2],[18.75,37.61,4.4]], edges: [[0,4],[4,3],[3,2],[2,1],[1,4]] },
+      { name: '大犬座', latin: 'Canis Major', abbr: 'CMa', alpha: '天狼星 Sirius (-1.46 mag)', season: '冬季', zodiac: false,
+        trivia: ['主星天狼星是全天夜空最亮的恒星（视星等 -1.46），距地球仅约 8.6 光年，伴有一颗白矮星伴星天狼 B。', '天狼星与猎户座参宿四、小犬座南河三共同构成耀眼的“冬季大三角”。'],
+        stars: [[6.75,-16.72,-1.5],[6.98,-28.97,1.5],[7.14,-26.39,1.8],[6.38,-17.96,2.0],[7.40,-29.30,2.4],[7.05,-23.83,3.0]], edges: [[3,0],[0,5],[5,2],[2,1],[2,4]] },
+      { name: '南十字座', latin: 'Crux', abbr: 'Cru', alpha: '十字架二 Acrux (0.76 mag)', season: '南天拱极', zodiac: false,
+        trivia: ['是全天 88 个星座中面积最小的一个，却是南半球航海导航最著名的“指极十字”。', '其长轴（十字架一 → 十字架二）向南延伸约 4.5 倍距离即可大致定位南天极，旁侧紧邻暗黑的煤袋星云。'],
+        stars: [[12.44,-63.10,0.8],[12.80,-59.69,1.3],[12.52,-57.11,1.6],[12.25,-58.75,2.8]], edges: [[2,0],[3,1]] }
     ];
 
     /* =========================================================================
@@ -1869,7 +2041,7 @@
       const starVerts = [];
       const starCols = [];
 
-      CONSTELLATION_DATA.forEach(c => {
+      CONSTELLATION_DATA.forEach((c, cIdx) => {
         const pts3 = c.stars.map(([ra, dec, mag]) => ({
           ...raDecToThreeSky(ra, dec, 2800),
           mag
@@ -1886,8 +2058,15 @@
         const len = Math.hypot(cx * inv, cy * inv, cz * inv) || 1;
         const sR = 2820 / len;
         constellationMeta.push({
+          idx: cIdx,
           name: c.name,
+          latin: c.latin,
+          abbr: c.abbr,
+          alpha: c.alpha,
+          season: c.season,
           zodiac: c.zodiac,
+          trivia: c.trivia || [],
+          starCount: c.stars.length,
           pos: new THREE.Vector3(cx * inv * sR, cy * inv * sR, cz * inv * sR)
         });
 
@@ -2514,6 +2693,7 @@
       showConstellations: true,
       showGrid: false,
       selectedId: 'sun',
+      selectedConstellation: null,
       hudHidden: appMode === 'bg',
       lastOrbitT: null
     };
@@ -2533,7 +2713,7 @@
 
       const lbl = document.createElement('div');
       lbl.className = 'body-label' + (m.dwarf ? ' dwarf' : '') + (m.isAsteroid ? ' asteroid' : '');
-      lbl.innerHTML = `<span class="dot" style="background:${m.color};"></span><span>${m.name}</span>`;
+      lbl.innerHTML = `<span class="dot" style="background:${m.color};"></span><span>${m.name}</span><span class="lbl-en">${m.en}</span>`;
       lbl.addEventListener('click', () => selectBody(id));
       labelsLayer.appendChild(lbl);
       labelEls.set(id, lbl);
@@ -2558,11 +2738,13 @@
     listContainer.appendChild(subTitle);
     namedAsteroidIds.forEach(id => registerBodyUI(id, listContainer));
 
-    // Constellation floating Chinese labels
+    // Constellation floating bilingual labels (clickable encyclopedia!)
     constellationMeta.forEach(cm => {
       const el = document.createElement('div');
       el.className = 'const-label' + (cm.zodiac ? ' zodiac' : '');
-      el.textContent = cm.name;
+      el.innerHTML = `<span>${cm.name}</span><span class="lbl-en">${cm.latin}</span>`;
+      el.title = `点击查看 ${cm.name} (${cm.latin}) 小科普`;
+      el.addEventListener('click', () => selectConstellation(cm.idx));
       labelsLayer.appendChild(el);
       constLabelEls.push({ meta: cm, el });
     });
@@ -2604,8 +2786,10 @@
       const entry = bodyRegistry.get(id);
       if (!entry) return;
       state.selectedId = id;
+      state.selectedConstellation = null;
       navItems.forEach((el, k) => el.classList.toggle('active', k === id));
       labelEls.forEach((el, k) => el.classList.toggle('active', k === id));
+      constLabelEls.forEach(({ el }) => el.classList.remove('active'));
 
       let dist;
       if (id === 'sun') {
@@ -2622,12 +2806,49 @@
       updateLiveInfoPanel();
     }
 
+    function selectConstellation(idx) {
+      const cm = constellationMeta[idx];
+      if (!cm) return;
+      state.selectedConstellation = idx;
+      constLabelEls.forEach(({ meta, el }) => el.classList.toggle('active', meta.idx === idx));
+      const infoPanel = document.getElementById('info-panel');
+      if (infoPanel.classList.contains('collapsed')) {
+        infoPanel.classList.remove('collapsed');
+        document.getElementById('btn-collapse-info').textContent = '收起';
+      }
+
+      document.getElementById('info-swatch').style.background = cm.zodiac ? '#7dd3fc' : '#60a5fa';
+      document.getElementById('info-name').textContent = cm.name;
+      document.getElementById('info-en').textContent = `${cm.latin} (IAU: ${cm.abbr})`;
+      document.getElementById('info-type').textContent = cm.zodiac ? '黄道十二星座 · Zodiac' : '经典亮星座 · Constellation';
+      document.getElementById('info-desc').textContent = '基于 J2000 历元真实赤经/赤纬星表投影至天球黄道坐标系，展示该星座主要亮星与传统连线。';
+
+      document.getElementById('info-live-title').textContent = '观测指南';
+      document.getElementById('info-live-kv').innerHTML = [
+        ['最佳观测季', cm.season],
+        ['代表亮星', cm.alpha],
+        ['连线星数', `${cm.starCount} 颗主星`]
+      ].map(([k, v]) => `<span class="k">${k}</span><span class="v" style="font-family:var(--font);">${v}</span>`).join('');
+
+      document.getElementById('info-static-title').textContent = '天球分类';
+      document.getElementById('info-static-kv').innerHTML = [
+        ['拉丁学名', cm.latin],
+        ['IAU 缩写', cm.abbr],
+        ['黄道带成员', cm.zodiac ? '是' : '否']
+      ].map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+
+      document.getElementById('info-trivia').innerHTML = cm.trivia
+        .map(t => `<div class="trivia-item">${t}</div>`).join('');
+    }
+
     function updateStaticInfoPanel(m) {
       document.getElementById('info-swatch').style.background = m.color;
       document.getElementById('info-name').textContent = m.name;
-      document.getElementById('info-en').textContent = m.en;
+      document.getElementById('info-en').textContent = m.sciName || m.en;
       document.getElementById('info-type').textContent = m.type;
       document.getElementById('info-desc').textContent = m.desc;
+      document.getElementById('info-live-title').textContent = '实时星历位置';
+      document.getElementById('info-static-title').textContent = '物理与轨道参数';
       const rows = [
         ['平均半径', `${m.radiusKm.toLocaleString()} km`],
         ['转轴倾角', `${m.obliquity.toFixed(2)}°`],
@@ -2637,7 +2858,11 @@
         rows.push(['公转周期', m.orbitalPeriodDays >= 1000 ? `${(m.orbitalPeriodDays / 365.256).toFixed(2)} 年` : `${m.orbitalPeriodDays.toFixed(2)} 天`]);
       }
       if (m.moons !== undefined) rows.push(['已知卫星', `${m.moons} 颗`]);
+      if (m.extraFacts) m.extraFacts.forEach(pair => rows.push(pair));
       document.getElementById('info-static-kv').innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+      const trivia = m.trivia || [];
+      document.getElementById('info-trivia-section').style.display = trivia.length ? 'block' : 'none';
+      document.getElementById('info-trivia').innerHTML = trivia.map(t => `<div class="trivia-item">${t}</div>`).join('');
     }
 
     function fmtLightTime(au) {
@@ -2650,6 +2875,7 @@
     let moonLastState = null;
 
     function updateLiveInfoPanel() {
+      if (state.selectedConstellation !== null) return;
       const entry = bodyRegistry.get(state.selectedId);
       if (!entry) return;
       const id = state.selectedId;
