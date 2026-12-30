@@ -1,5 +1,7 @@
 # 实时 3D 太阳系（Solar System 3D）
 
+> Single-file interactive 3D Solar System built with Three.js (WebGL), featuring real-time NASA JPL J2000 planetary & asteroid ephemeris, GMST Earth rotation, 20 J2000 constellations, and Homepage live-wallpaper/embed modes. Open-source under the MIT License.
+
 基于 **HTML + CSS + Three.js（WebGL）** 的单文件可交互 3D 太阳系可视化项目。无需构建、无需安装依赖，直接用现代浏览器打开 `index.html` 即可运行。所有行星、矮行星（冥王星、谷神星）、知名小行星、月球位置，地球昼夜晨昏线及 20 个星座均根据**真实天文历算 / J2000 星表坐标**实时计算。
 
 ## 核心特性
@@ -58,3 +60,7 @@ solar-system-3d/
 ## 安全与隐私
 
 纯前端静态页面，不采集、不传输任何个人数据，不包含任何密钥、Token 或第三方跟踪脚本。
+
+## 开源协议（License）
+
+本项目基于 [MIT License](./LICENSE) 开源，欢迎自由使用、修改与分发。
